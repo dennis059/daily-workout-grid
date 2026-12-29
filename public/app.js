@@ -169,6 +169,9 @@
   let currentAuth = null; // { userId: "mingyi" | "weirong", email: string }
   let selectedDate = todayKey();
   let activeTab = "grid";
+  let rateMode = "compare"; // "compare" | "personal"
+  let rateRange = "week";   // "week" | "month"
+  let rateOffset = 0;       // 0 = current week/month, -1 = previous, etc.
   let serverOnline = false;
   let lastCheerId = null;
   let lastSpokenText = "";
@@ -915,7 +918,8 @@
 
     document.getElementById("switch-hint").textContent =
       `點上面名字切換，下面格子就是記錄那個人的次數；兩人目標一樣，都是 ${totalTarget} 下。`;
-    document.querySelector(".info-names").textContent = `${nameA} / ${nameB}`;
+    const infoNames = document.querySelector(".info-names");
+    if (infoNames) infoNames.textContent = `${nameA} / ${nameB}`;
   }
 
   function renderUserCards() {
@@ -975,7 +979,8 @@
       rem === 0 ? `${total} / ${totalTarget} 下 · 🎉 今日已滿分` : `${total} / ${totalTarget} 下 · 還差 ${rem} 下`;
 
     document.getElementById("btn-full-score").textContent = `${uName}全部做完，一鍵滿分`;
-    document.getElementById("btn-reset-today").textContent = `${uName}今日歸零`;
+    const resetBtn = document.getElementById("btn-reset-today");
+    if (resetBtn) resetBtn.textContent = `${uName}今日歸零`;
 
     const container = document.getElementById("exercise-list");
     container.innerHTML = state.exercises.map((ex) => {
@@ -1095,36 +1100,174 @@
     }).join("");
   }
 
+  function getRatePeriodDates() {
+    const today = new Date();
+    const tKey = todayKey();
+    if (rateRange === "week") {
+      // 7-day rolling window ending today + rateOffset*7 days
+      const endKey = addDays(tKey, rateOffset * 7);
+      const dates = Array.from({ length: 7 }, (_, i) => addDays(endKey, i - 6));
+      const dStart = parseDateKey(dates[0]);
+      const dEnd = parseDateKey(dates[6]);
+      const label = `${dStart.getMonth() + 1}/${dStart.getDate()} - ${dEnd.getMonth() + 1}/${dEnd.getDate()}`;
+      return { dates, label };
+    } else {
+      const targetMonthDate = new Date(today.getFullYear(), today.getMonth() + rateOffset, 1);
+      const y = targetMonthDate.getFullYear();
+      const m = targetMonthDate.getMonth();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const dates = Array.from({ length: daysInMonth }, (_, i) => formatDateKey(new Date(y, m, i + 1)));
+      const label = `${y}年 ${m + 1}月`;
+      return { dates, label, year: y, month: m };
+    }
+  }
+
   function renderPKTab() {
     const nameA = state.users.mingyi.name;
     const nameB = state.users.weirong.name;
     const totalTarget = getTotalTarget();
     const tKey = todayKey();
-    const last7 = Array.from({ length: 7 }, (_, i) => addDays(tKey, -i));
+    const period = getRatePeriodDates();
+    const { dates, label } = period;
 
-    let weekA = 0, weekB = 0, winsA = 0, winsB = 0, fullA = 0, fullB = 0;
-    last7.forEach((dk) => {
+    // Update control active states
+    document.getElementById("rate-mode-compare").classList.toggle("active", rateMode === "compare");
+    document.getElementById("rate-mode-personal").classList.toggle("active", rateMode === "personal");
+    document.getElementById("rate-range-week").classList.toggle("active", rateRange === "week");
+    document.getElementById("rate-range-month").classList.toggle("active", rateRange === "month");
+    document.getElementById("rate-period-label").textContent = label;
+    document.getElementById("btn-rate-next").disabled = rateOffset >= 0;
+
+    // Only count days up to today for average calculation when viewing current month/week
+    const elapsedDates = dates.filter((dk) => dk <= tKey);
+    const denom = Math.max(1, elapsedDates.length);
+
+    let sumPctA = 0, sumPctB = 0, repsA = 0, repsB = 0, fullA = 0, fullB = 0, winsA = 0, winsB = 0;
+    elapsedDates.forEach((dk) => {
       const a = getUserDayTotal("mingyi", dk);
       const b = getUserDayTotal("weirong", dk);
-      weekA += a;
-      weekB += b;
-      if (a > b) winsA++;
-      else if (b > a) winsB++;
+      const pa = getUserPct("mingyi", dk);
+      const pb = getUserPct("weirong", dk);
+      sumPctA += pa;
+      sumPctB += pb;
+      repsA += a;
+      repsB += b;
       if (a >= totalTarget) fullA++;
       if (b >= totalTarget) fullB++;
+      if (a > b) winsA++;
+      else if (b > a) winsB++;
     });
 
-    document.getElementById("pk-name-a").textContent = nameA;
-    document.getElementById("pk-name-b").textContent = nameB;
-    document.getElementById("pk-week-a").textContent = String(weekA);
-    document.getElementById("pk-week-b").textContent = String(weekB);
-    document.getElementById("pk-wins-a").textContent = `勝場 ${winsA} · 滿分 ${fullA} 天`;
-    document.getElementById("pk-wins-b").textContent = `勝場 ${winsB} · 滿分 ${fullB} 天`;
+    const avgA = Math.round(sumPctA / denom);
+    const avgB = Math.round(sumPctB / denom);
 
-    const sum = weekA + weekB;
-    const pctA = sum ? Math.round((weekA / sum) * 100) : 50;
-    document.getElementById("pk-bar-a").style.width = `${pctA}%`;
-    document.getElementById("pk-bar-b").style.width = `${100 - pctA}%`;
+    const dualBox = document.getElementById("rate-summary-dual");
+    const personalBox = document.getElementById("rate-summary-personal");
+    const barWrap = document.getElementById("pk-bar-wrap");
+    const breakdownTitle = document.getElementById("rate-breakdown-title");
+    const container = document.getElementById("rate-daily-container");
+
+    if (rateMode === "compare") {
+      dualBox.classList.remove("hidden");
+      barWrap.classList.remove("hidden");
+      personalBox.classList.add("hidden");
+
+      document.getElementById("pk-name-a").textContent = nameA;
+      document.getElementById("pk-name-b").textContent = nameB;
+      document.getElementById("pk-avg-a").textContent = `${avgA}%`;
+      document.getElementById("pk-avg-b").textContent = `${avgB}%`;
+      document.getElementById("pk-wins-a").textContent = `滿分 ${fullA} 天 · 領先 ${winsA} 天`;
+      document.getElementById("pk-wins-b").textContent = `滿分 ${fullB} 天 · 領先 ${winsB} 天`;
+
+      const sumAvg = avgA + avgB;
+      const shareA = sumAvg ? Math.round((avgA / sumAvg) * 100) : 50;
+      document.getElementById("pk-bar-a").style.width = `${shareA}%`;
+      document.getElementById("pk-bar-b").style.width = `${100 - shareA}%`;
+
+      breakdownTitle.textContent = rateRange === "week"
+        ? "本週每日達成率左右比較"
+        : `${label} 每日達成率左右比較`;
+
+      const displayDates = rateRange === "month"
+        ? dates.filter((dk) => dk <= tKey).reverse()
+        : [...dates].reverse();
+
+      const rowsHtml = displayDates.map((dk) => {
+        const d = parseDateKey(dk);
+        const pa = getUserPct("mingyi", dk);
+        const pb = getUserPct("weirong", dk);
+        const isToday = dk === tKey;
+        return `
+          <div class="dual-day-row ${isToday ? "today" : ""}" data-jump-date="${dk}">
+            <div class="dual-cell-a">
+              <span class="dual-pct num-font ${pa === 0 ? "zero" : ""}">${pa}%</span>
+              <div class="dual-bar-track from-right"><div class="dual-bar-fill-a" style="width:${pa}%"></div></div>
+            </div>
+            <div class="dual-day-date num-font">${d.getMonth() + 1}/${d.getDate()} (${DOW_ZH[d.getDay()]})</div>
+            <div class="dual-cell-b">
+              <div class="dual-bar-track"><div class="dual-bar-fill-b" style="width:${pb}%"></div></div>
+              <span class="dual-pct num-font ${pb === 0 ? "zero" : ""}">${pb}%</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      container.innerHTML = `
+        <div class="dual-head-row">
+          <span class="dual-head-a">${nameA} 達成率</span>
+          <span class="dual-head-mid">日期</span>
+          <span class="dual-head-b">${nameB} 達成率</span>
+        </div>
+        ${rowsHtml || `<div class="history-empty">此區間尚無紀錄</div>`}
+      `;
+    } else {
+      dualBox.classList.add("hidden");
+      barWrap.classList.add("hidden");
+      personalBox.classList.remove("hidden");
+
+      const uName = state.users[activeUser].name;
+      const myAvg = activeUser === "mingyi" ? avgA : avgB;
+      const myFull = activeUser === "mingyi" ? fullA : fullB;
+      const myReps = activeUser === "mingyi" ? repsA : repsB;
+
+      document.getElementById("personal-kpi-user").textContent = `${uName}平均達成率`;
+      document.getElementById("personal-kpi-avg").textContent = `${myAvg}%`;
+      document.getElementById("personal-kpi-full").textContent = `${myFull} 天`;
+      document.getElementById("personal-kpi-reps").textContent = `${myReps} 下`;
+
+      if (rateRange === "week") {
+        breakdownTitle.textContent = `${uName} · 本週每日達標百分比`;
+        container.innerHTML = [...dates].reverse().map((dk) => {
+          const d = parseDateKey(dk);
+          const pct = getUserPct(activeUser, dk);
+          const isToday = dk === tKey;
+          return `
+            <div class="personal-day-row ${isToday ? "today" : ""}" data-jump-date="${dk}">
+              <span class="dual-day-date num-font" style="text-align:left">${d.getMonth() + 1}/${d.getDate()} (${DOW_ZH[d.getDay()]})</span>
+              <div class="personal-bar-track"><div class="personal-bar-fill ${pct >= 100 ? "full" : ""}" style="width:${pct}%"></div></div>
+              <span class="dual-pct num-font ${pct === 0 ? "zero" : ""}" style="text-align:right;color:${pct >= 100 ? "var(--user-a)" : pct > 0 ? "var(--user-b)" : "var(--text-muted)"}">${pct}%</span>
+            </div>
+          `;
+        }).join("");
+      } else {
+        breakdownTitle.textContent = `${uName} · ${label} 每日達標日曆`;
+        const firstDow = new Date(period.year, period.month, 1).getDay();
+        const dowHeaders = DOW_ZH.map((z) => `<div class="month-cal-dow">${z}</div>`).join("");
+        const blanks = Array.from({ length: firstDow }, () => `<div class="month-cal-cell empty"></div>`).join("");
+        const dayCells = dates.map((dk, idx) => {
+          const pct = getUserPct(activeUser, dk);
+          const isToday = dk === tKey;
+          const cls = pct >= 100 ? "full" : pct > 0 ? "partial" : "";
+          return `
+            <div class="month-cal-cell ${cls} ${isToday ? "today" : ""}" data-jump-date="${dk}">
+              <span class="month-cal-day num-font">${idx + 1}</span>
+              <span class="month-cal-pct num-font">${pct}%</span>
+            </div>
+          `;
+        }).join("");
+        container.innerHTML = `<div class="month-cal-grid">${dowHeaders}${blanks}${dayCells}</div>`;
+      }
+    }
 
     // Per-exercise compare
     document.getElementById("pk-today-tag").textContent = formatDisplayDate(selectedDate);
@@ -1231,7 +1374,7 @@
 
     listEl.classList.toggle("is-locked", !editable);
     fullBtn.disabled = !editable;
-    resetBtn.disabled = !editable;
+    if (resetBtn) resetBtn.disabled = !editable;
 
     if (editable) {
       banner.classList.add("hidden");
@@ -1576,13 +1719,58 @@
       setFullScore(activeUser);
     });
 
-    document.getElementById("btn-reset-today").addEventListener("click", () => {
-      if (!requireEditPermission(activeUser)) return;
-      const uName = state.users[activeUser].name;
-      document.getElementById("confirm-title").textContent = `確認將「${uName}」歸零？`;
-      document.getElementById("confirm-desc").textContent =
-        `這會清除 ${uName} 在 ${formatDisplayDate(selectedDate)} 的全部 5 項紀錄（歸零後 5 秒內仍可點擊復原）。`;
-      document.getElementById("confirm-modal").classList.remove("hidden");
+    const resetBtnEl = document.getElementById("btn-reset-today");
+    if (resetBtnEl) {
+      resetBtnEl.addEventListener("click", () => {
+        if (!requireEditPermission(activeUser)) return;
+        const uName = state.users[activeUser].name;
+        document.getElementById("confirm-title").textContent = `確認將「${uName}」歸零？`;
+        document.getElementById("confirm-desc").textContent =
+          `這會清除 ${uName} 在 ${formatDisplayDate(selectedDate)} 的全部 5 項紀錄（歸零後 5 秒內仍可點擊復原）。`;
+        document.getElementById("confirm-modal").classList.remove("hidden");
+      });
+    }
+
+    // PK Weekly/Monthly & Dual/Personal controls
+    document.getElementById("rate-mode-compare").addEventListener("click", () => {
+      rateMode = "compare";
+      renderPKTab();
+    });
+    document.getElementById("rate-mode-personal").addEventListener("click", () => {
+      rateMode = "personal";
+      renderPKTab();
+    });
+    document.getElementById("rate-range-week").addEventListener("click", () => {
+      rateRange = "week";
+      rateOffset = 0;
+      renderPKTab();
+    });
+    document.getElementById("rate-range-month").addEventListener("click", () => {
+      rateRange = "month";
+      rateOffset = 0;
+      renderPKTab();
+    });
+    document.getElementById("btn-rate-prev").addEventListener("click", () => {
+      rateOffset--;
+      renderPKTab();
+    });
+    document.getElementById("btn-rate-next").addEventListener("click", () => {
+      if (rateOffset < 0) {
+        rateOffset++;
+        renderPKTab();
+      }
+    });
+    document.getElementById("rate-daily-container").addEventListener("click", (e) => {
+      const target = e.target.closest("[data-jump-date]");
+      if (!target) return;
+      const dk = target.dataset.jumpDate;
+      if (dk > todayKey()) return;
+      selectedDate = dk;
+      activeTab = "grid";
+      document.querySelectorAll(".view-tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === "grid"));
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === "tab-grid"));
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     });
 
     document.getElementById("btn-confirm-cancel").addEventListener("click", () => {

@@ -132,19 +132,11 @@
       <!-- 5 Exercise Cards Container -->
       <div id="exercise-list" class="exercise-list"></div>
 
-      <!-- Bulk Action Buttons -->
-      <div class="bulk-actions">
+      <!-- Bulk Action Button -->
+      <div class="bulk-actions single">
         <button id="btn-full-score" class="btn-primary-yellow" type="button">
           偉榮全部做完，一鍵滿分
         </button>
-        <button id="btn-reset-today" class="btn-secondary-outline" type="button">
-          偉榮今日歸零
-        </button>
-      </div>
-
-      <!-- Feature Info Box (Faithful to original screenshot) -->
-      <div class="info-paragraph">
-        先點上面「<span class="info-names">明翊 / 偉榮</span>」切換要記錄的人，再點格子或 + 按鈕累積（慢速開合跳、仰臥起坐是 +20 / +30），做多少亮多少，兩個人都看得到對方做了幾下、誰領先。每半小時的提醒也會看兩人的進度互相督促。每次點完都有一位年輕東方美女出現幫你加油，每次都是不同人（AI 生成）；聲音也每次不同人，都是甜美溫柔的女生聲音，有開心的、也有輕聲的語調。在聊天跟小黃說「做完了」或「偉榮做完了」也可以幫忙記錄。
       </div>
 
       <!-- History Section -->
@@ -162,30 +154,68 @@
       </section>
     </main>
 
-    <!-- TAB 2: PK Stats & Activity Feed -->
-    <section id="tab-pk" class="tab-panel" aria-label="兩人對戰戰績">
+    <!-- TAB 2: PK Stats, Weekly/Monthly Completion Rate & Activity Feed -->
+    <section id="tab-pk" class="tab-panel" aria-label="兩人對戰戰績與達成率">
       <div class="pk-card">
-        <div class="pk-card-header">
-          <h3 class="pk-card-title">本週互相督促戰績</h3>
-          <span class="pk-period-tag">近 7 天</span>
+        <!-- Mode & Period Controls -->
+        <div class="rate-controls-top">
+          <div class="seg-group" role="tablist" aria-label="檢視模式">
+            <button id="rate-mode-compare" class="seg-btn active" data-rate-mode="compare" type="button">雙人左右比較</button>
+            <button id="rate-mode-personal" class="seg-btn" data-rate-mode="personal" type="button">個人達成率</button>
+          </div>
+          <div class="seg-group compact" role="tablist" aria-label="週月切換">
+            <button id="rate-range-week" class="seg-btn active" data-rate-range="week" type="button">週</button>
+            <button id="rate-range-month" class="seg-btn" data-rate-range="month" type="button">月</button>
+          </div>
         </div>
-        <div class="pk-scoreboard">
+
+        <div class="rate-period-nav">
+          <button id="btn-rate-prev" class="date-nav-btn" type="button" aria-label="上一區間">‹</button>
+          <span id="rate-period-label" class="rate-period-label num-font">12/23 - 12/29</span>
+          <button id="btn-rate-next" class="date-nav-btn" type="button" aria-label="下一區間">›</button>
+        </div>
+
+        <!-- Summary Scoreboard (Dual or Personal) -->
+        <div id="rate-summary-dual" class="pk-scoreboard">
           <div class="pk-side side-a">
             <div class="pk-side-name" id="pk-name-a">明翊</div>
-            <div class="pk-side-val num-font" id="pk-week-a">0</div>
-            <div class="pk-side-sub" id="pk-wins-a">勝場 0 · 滿分 0 天</div>
+            <div class="pk-side-val num-font" id="pk-avg-a">0%</div>
+            <div class="pk-side-sub" id="pk-wins-a">滿分 0 天 · 0 下</div>
           </div>
           <div class="pk-vs num-font">VS</div>
           <div class="pk-side side-b">
             <div class="pk-side-name" id="pk-name-b">偉榮</div>
-            <div class="pk-side-val num-font" id="pk-week-b">0</div>
-            <div class="pk-side-sub" id="pk-wins-b">勝場 0 · 滿分 0 天</div>
+            <div class="pk-side-val num-font" id="pk-avg-b">0%</div>
+            <div class="pk-side-sub" id="pk-wins-b">滿分 0 天 · 0 下</div>
           </div>
         </div>
-        <div class="pk-bar-track">
+
+        <div id="rate-summary-personal" class="personal-kpi-grid hidden">
+          <div class="kpi-box">
+            <div class="kpi-label" id="personal-kpi-user">偉榮平均達成率</div>
+            <div class="kpi-value num-font" id="personal-kpi-avg">0%</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">滿分天數</div>
+            <div class="kpi-value num-font" id="personal-kpi-full">0 天</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">累積總下數</div>
+            <div class="kpi-value num-font" id="personal-kpi-reps">0</div>
+          </div>
+        </div>
+
+        <div id="pk-bar-wrap" class="pk-bar-track">
           <div id="pk-bar-a" class="pk-bar-fill-a" style="width: 50%"></div>
           <div id="pk-bar-b" class="pk-bar-fill-b" style="width: 50%"></div>
         </div>
+
+        <!-- Daily Completion Rate Breakdown -->
+        <div class="rate-section-subhead">
+          <span id="rate-breakdown-title">每日運動達標百分比</span>
+          <span class="rate-hint-mini">點擊日期可切換查看</span>
+        </div>
+        <div id="rate-daily-container" class="rate-daily-container"></div>
       </div>
 
       <!-- Per-Exercise Head-to-Head Today -->
