@@ -1424,6 +1424,141 @@ body {
   color: var(--user-a);
 }
 
+/* Smooth Curve Chart Styles */
+.curve-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.curve-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.curve-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.curve-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.curve-legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.curve-tooltip-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #172038;
+  border: 1px solid var(--border-bright);
+  border-radius: 11px;
+  padding: 7px 11px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  color: var(--text-primary);
+  min-height: 36px;
+}
+
+.curve-jump-btn {
+  border: none;
+  background: rgba(255, 212, 31, 0.16);
+  color: var(--user-a);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.rate-curve-wrap {
+  width: 100%;
+  background: #0b1020;
+  border: 1px solid var(--border-subtle);
+  border-radius: 15px;
+  padding: 10px 6px 6px;
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+
+.rate-curve-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.curve-hit-col {
+  cursor: pointer;
+}
+
+.dual-summary-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.dual-sum-card {
+  background: #0d1324;
+  border-radius: 15px;
+  padding: 12px 13px;
+  border: 1.5px solid var(--border-subtle);
+}
+
+.dual-sum-card.sum-a {
+  border-color: rgba(255, 212, 31, 0.55);
+  box-shadow: inset 0 0 14px rgba(255, 212, 31, 0.06);
+}
+
+.dual-sum-card.sum-b {
+  border-color: rgba(34, 211, 238, 0.55);
+  box-shadow: inset 0 0 14px rgba(34, 211, 238, 0.06);
+}
+
+.dual-sum-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.dual-sum-pct {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+  margin-bottom: 4px;
+}
+
+.sum-a .dual-sum-pct {
+  color: var(--user-a);
+}
+
+.sum-b .dual-sum-pct {
+  color: var(--user-b);
+}
+
+.dual-sum-sub {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
 .pk-compare-list {
   display: flex;
   flex-direction: column;

@@ -172,6 +172,7 @@
   let rateMode = "compare"; // "compare" | "personal"
   let rateRange = "week";   // "week" | "month"
   let rateOffset = 0;       // 0 = current week/month, -1 = previous, etc.
+  let rateFocusDate = null; // selected date on curve chart
   let serverOnline = false;
   let lastCheerId = null;
   let lastSpokenText = "";
@@ -1122,6 +1123,58 @@
     }
   }
 
+  function buildSmoothSplinePath(points, minY, maxY) {
+    if (!points.length) return "";
+    if (points.length === 1) return `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+    let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+    const clampY = (y) => Math.max(minY, Math.min(maxY, y));
+    for (let i = 0; i < points.length - 1; i++) {
+      const p0 = points[Math.max(0, i - 1)];
+      const p1 = points[i];
+      const p2 = points[i + 1];
+      const p3 = points[Math.min(points.length - 1, i + 2)];
+      const cp1x = p1.x + (p2.x - p0.x) / 6;
+      const cp1y = clampY(p1.y + (p2.y - p0.y) / 6);
+      const cp2x = p2.x - (p3.x - p1.x) / 6;
+      const cp2y = clampY(p2.y - (p3.y - p1.y) / 6);
+      d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+    }
+    return d;
+  }
+
+  function renderCurveTooltip(dates) {
+    const tKey = todayKey();
+    const validDates = dates.filter((dk) => dk <= tKey);
+    const focus = rateFocusDate && dates.includes(rateFocusDate)
+      ? rateFocusDate
+      : (validDates[validDates.length - 1] || dates[dates.length - 1]);
+    rateFocusDate = focus;
+
+    const tipText = document.getElementById("curve-tooltip-text");
+    const jumpBtn = document.getElementById("btn-curve-jump");
+    if (!focus) return;
+
+    const d = parseDateKey(focus);
+    const dateStr = `${d.getMonth() + 1}/${d.getDate()} (${DOW_ZH[d.getDay()]})`;
+    const nameA = state.users.mingyi.name;
+    const nameB = state.users.weirong.name;
+
+    if (rateMode === "compare") {
+      const pa = getUserPct("mingyi", focus);
+      const pb = getUserPct("weirong", focus);
+      tipText.innerHTML = `<strong>${dateStr}</strong> · <span style="color:var(--user-a)">${nameA} ${pa}%</span> ｜ <span style="color:var(--user-b)">${nameB} ${pb}%</span>`;
+    } else {
+      const uName = state.users[activeUser].name;
+      const p = getUserPct(activeUser, focus);
+      const reps = getUserDayTotal(activeUser, focus);
+      const color = activeUser === "mingyi" ? "var(--user-a)" : "var(--user-b)";
+      tipText.innerHTML = `<strong>${dateStr}</strong> · <span style="color:${color}">${uName} ${p}%（${reps} 下）</span>`;
+    }
+
+    jumpBtn.classList.toggle("hidden", focus > tKey);
+    jumpBtn.dataset.jumpDate = focus;
+  }
+
   function renderPKTab() {
     const nameA = state.users.mingyi.name;
     const nameB = state.users.weirong.name;
@@ -1130,7 +1183,6 @@
     const period = getRatePeriodDates();
     const { dates, label } = period;
 
-    // Update control active states
     document.getElementById("rate-mode-compare").classList.toggle("active", rateMode === "compare");
     document.getElementById("rate-mode-personal").classList.toggle("active", rateMode === "personal");
     document.getElementById("rate-range-week").classList.toggle("active", rateRange === "week");
@@ -1138,135 +1190,181 @@
     document.getElementById("rate-period-label").textContent = label;
     document.getElementById("btn-rate-next").disabled = rateOffset >= 0;
 
-    // Only count days up to today for average calculation when viewing current month/week
     const elapsedDates = dates.filter((dk) => dk <= tKey);
     const denom = Math.max(1, elapsedDates.length);
 
-    let sumPctA = 0, sumPctB = 0, repsA = 0, repsB = 0, fullA = 0, fullB = 0, winsA = 0, winsB = 0;
+    let sumPctA = 0, sumPctB = 0, repsA = 0, repsB = 0, fullA = 0, fullB = 0;
     elapsedDates.forEach((dk) => {
       const a = getUserDayTotal("mingyi", dk);
       const b = getUserDayTotal("weirong", dk);
-      const pa = getUserPct("mingyi", dk);
-      const pb = getUserPct("weirong", dk);
-      sumPctA += pa;
-      sumPctB += pb;
+      sumPctA += getUserPct("mingyi", dk);
+      sumPctB += getUserPct("weirong", dk);
       repsA += a;
       repsB += b;
       if (a >= totalTarget) fullA++;
       if (b >= totalTarget) fullB++;
-      if (a > b) winsA++;
-      else if (b > a) winsB++;
     });
 
     const avgA = Math.round(sumPctA / denom);
     const avgB = Math.round(sumPctB / denom);
 
+    // Header & Legend
+    const periodWord = rateRange === "week" ? "本週平均" : "本月平均";
+    document.querySelectorAll(".sum-period-word").forEach((el) => { el.textContent = periodWord; });
+
+    const legendEl = document.getElementById("curve-legend");
+    const titleEl = document.getElementById("rate-breakdown-title");
+    if (rateMode === "compare") {
+      titleEl.textContent = rateRange === "week" ? "本週雙人達成率曲線" : `${label} 雙人達成率曲線`;
+      legendEl.innerHTML = `
+        <span class="curve-legend-item" style="color:var(--user-a)"><span class="curve-legend-dot" style="background:var(--user-a)"></span>${nameA}</span>
+        <span class="curve-legend-item" style="color:var(--user-b)"><span class="curve-legend-dot" style="background:var(--user-b)"></span>${nameB}</span>
+      `;
+    } else {
+      const uName = state.users[activeUser].name;
+      const uColor = activeUser === "mingyi" ? "var(--user-a)" : "var(--user-b)";
+      titleEl.textContent = `${uName} · ${rateRange === "week" ? "本週達成率曲線" : `${label} 達成率曲線`}`;
+      legendEl.innerHTML = `
+        <span class="curve-legend-item" style="color:${uColor}"><span class="curve-legend-dot" style="background:${uColor}"></span>${uName}</span>
+      `;
+    }
+
+    // Tooltip update (sets rateFocusDate if needed)
+    renderCurveTooltip(dates);
+
+    // Build SVG Smooth Curve Chart
+    const svgW = 400;
+    const svgH = 225;
+    const padL = 38;
+    const padR = 16;
+    const padT = 18;
+    const padB = 30;
+    const plotW = svgW - padL - padR;
+    const plotH = svgH - padT - padB;
+    const baseY = padT + plotH;
+
+    const plotDates = rateRange === "month" ? dates : dates;
+    const count = plotDates.length;
+    const xAt = (i) => padL + (count > 1 ? (plotW * i) / (count - 1) : plotW / 2);
+    const yAt = (pct) => padT + plotH * (1 - Math.max(0, Math.min(100, pct)) / 100);
+
+    // Grid lines & Y-axis labels
+    let gridSvg = "";
+    [100, 75, 50, 25, 0].forEach((pct) => {
+      const yy = yAt(pct).toFixed(1);
+      gridSvg += `
+        <line x1="${padL}" y1="${yy}" x2="${svgW - padR}" y2="${yy}" stroke="#232D4A" stroke-width="1" stroke-dasharray="${pct === 0 ? "none" : "3 3"}" />
+        <text x="${padL - 6}" y="${(Number(yy) + 3.5).toFixed(1)}" text-anchor="end" fill="#7C89A8" font-size="10" font-family="Chakra Petch, monospace">${pct}%</text>
+      `;
+    });
+
+    // X-axis labels
+    let xAxisSvg = "";
+    plotDates.forEach((dk, i) => {
+      const d = parseDateKey(dk);
+      const showLabel = rateRange === "week"
+        ? true
+        : (i === 0 || i === count - 1 || (i + 1) % 5 === 0);
+      if (showLabel) {
+        const lbl = rateRange === "week" ? `${d.getMonth() + 1}/${d.getDate()}` : `${d.getDate()}日`;
+        xAxisSvg += `<text x="${xAt(i).toFixed(1)}" y="${svgH - 8}" text-anchor="middle" fill="${dk === rateFocusDate ? "#F4F7FF" : "#7C89A8"}" font-size="10" font-weight="${dk === rateFocusDate ? "700" : "500"}" font-family="Chakra Petch, monospace">${lbl}</text>`;
+      }
+    });
+
+    // Compute points only for dates <= today (so future dates in current month don't drop artificially to 0)
+    const activeIndices = plotDates.map((dk, i) => (dk <= tKey ? i : -1)).filter((i) => i >= 0);
+    const ptsA = activeIndices.map((i) => ({ x: xAt(i), y: yAt(getUserPct("mingyi", plotDates[i])), dk: plotDates[i] }));
+    const ptsB = activeIndices.map((i) => ({ x: xAt(i), y: yAt(getUserPct("weirong", plotDates[i])), dk: plotDates[i] }));
+
+    const makeSeriesSvg = (pts, stroke, gradId, showDots) => {
+      if (!pts.length) return "";
+      const lineD = buildSmoothSplinePath(pts, padT, baseY);
+      const areaD = `${lineD} L ${pts[pts.length - 1].x.toFixed(1)} ${baseY.toFixed(1)} L ${pts[0].x.toFixed(1)} ${baseY.toFixed(1)} Z`;
+      let dots = "";
+      pts.forEach((pt) => {
+        const isFocus = pt.dk === rateFocusDate;
+        if (showDots || isFocus) {
+          const r = isFocus ? 5.2 : 3.4;
+          dots += `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${r + 2}" fill="#0B1020" />`;
+          dots += `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${r}" fill="${stroke}" />`;
+        }
+      });
+      return `
+        <path d="${areaD}" fill="url(#${gradId})" />
+        <path d="${lineD}" fill="none" stroke="${stroke}" stroke-width="5" stroke-opacity="0.22" stroke-linecap="round" />
+        <path d="${lineD}" fill="none" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round" />
+        ${dots}
+      `;
+    };
+
+    const showAllDots = rateRange === "week";
+    let seriesSvg = "";
+    if (rateMode === "compare") {
+      seriesSvg += makeSeriesSvg(ptsA, "#FFD41F", "gradGold", showAllDots);
+      seriesSvg += makeSeriesSvg(ptsB, "#22D3EE", "gradCyan", showAllDots);
+    } else if (activeUser === "mingyi") {
+      seriesSvg += makeSeriesSvg(ptsA, "#FFD41F", "gradGold", showAllDots);
+    } else {
+      seriesSvg += makeSeriesSvg(ptsB, "#22D3EE", "gradCyan", showAllDots);
+    }
+
+    // Focus vertical guide line
+    const focusIdx = plotDates.indexOf(rateFocusDate);
+    const focusLineSvg = focusIdx >= 0
+      ? `<line x1="${xAt(focusIdx).toFixed(1)}" y1="${padT}" x2="${xAt(focusIdx).toFixed(1)}" y2="${baseY}" stroke="rgba(255,255,255,0.28)" stroke-width="1.2" stroke-dasharray="3 3" />`
+      : "";
+
+    // Invisible interactive hit columns for easy finger tapping
+    const colW = count > 1 ? plotW / (count - 1) : plotW;
+    const hitColsSvg = plotDates.map((dk, i) => {
+      const rx = Math.max(padL, xAt(i) - colW / 2);
+      return `<rect class="curve-hit-col" data-curve-date="${dk}" x="${rx.toFixed(1)}" y="${padT}" width="${colW.toFixed(1)}" height="${plotH + 22}" fill="transparent" />`;
+    }).join("");
+
+    document.getElementById("rate-curve-wrap").innerHTML = `
+      <svg class="rate-curve-svg" viewBox="0 0 ${svgW} ${svgH}" role="img" aria-label="每日運動達標百分比曲線圖">
+        <defs>
+          <linearGradient id="gradGold" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#FFD41F" stop-opacity="0.32" />
+            <stop offset="100%" stop-color="#FFD41F" stop-opacity="0.01" />
+          </linearGradient>
+          <linearGradient id="gradCyan" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="#22D3EE" stop-opacity="0.01" />
+          </linearGradient>
+        </defs>
+        ${gridSvg}
+        ${focusLineSvg}
+        ${seriesSvg}
+        ${xAxisSvg}
+        ${hitColsSvg}
+      </svg>
+    `;
+
+    // Bottom Summary Cards
     const dualBox = document.getElementById("rate-summary-dual");
     const personalBox = document.getElementById("rate-summary-personal");
-    const barWrap = document.getElementById("pk-bar-wrap");
-    const breakdownTitle = document.getElementById("rate-breakdown-title");
-    const container = document.getElementById("rate-daily-container");
 
     if (rateMode === "compare") {
       dualBox.classList.remove("hidden");
-      barWrap.classList.remove("hidden");
       personalBox.classList.add("hidden");
-
       document.getElementById("pk-name-a").textContent = nameA;
       document.getElementById("pk-name-b").textContent = nameB;
       document.getElementById("pk-avg-a").textContent = `${avgA}%`;
       document.getElementById("pk-avg-b").textContent = `${avgB}%`;
-      document.getElementById("pk-wins-a").textContent = `滿分 ${fullA} 天 · 領先 ${winsA} 天`;
-      document.getElementById("pk-wins-b").textContent = `滿分 ${fullB} 天 · 領先 ${winsB} 天`;
-
-      const sumAvg = avgA + avgB;
-      const shareA = sumAvg ? Math.round((avgA / sumAvg) * 100) : 50;
-      document.getElementById("pk-bar-a").style.width = `${shareA}%`;
-      document.getElementById("pk-bar-b").style.width = `${100 - shareA}%`;
-
-      breakdownTitle.textContent = rateRange === "week"
-        ? "本週每日達成率左右比較"
-        : `${label} 每日達成率左右比較`;
-
-      const displayDates = rateRange === "month"
-        ? dates.filter((dk) => dk <= tKey).reverse()
-        : [...dates].reverse();
-
-      const rowsHtml = displayDates.map((dk) => {
-        const d = parseDateKey(dk);
-        const pa = getUserPct("mingyi", dk);
-        const pb = getUserPct("weirong", dk);
-        const isToday = dk === tKey;
-        return `
-          <div class="dual-day-row ${isToday ? "today" : ""}" data-jump-date="${dk}">
-            <div class="dual-cell-a">
-              <span class="dual-pct num-font ${pa === 0 ? "zero" : ""}">${pa}%</span>
-              <div class="dual-bar-track from-right"><div class="dual-bar-fill-a" style="width:${pa}%"></div></div>
-            </div>
-            <div class="dual-day-date num-font">${d.getMonth() + 1}/${d.getDate()} (${DOW_ZH[d.getDay()]})</div>
-            <div class="dual-cell-b">
-              <div class="dual-bar-track"><div class="dual-bar-fill-b" style="width:${pb}%"></div></div>
-              <span class="dual-pct num-font ${pb === 0 ? "zero" : ""}">${pb}%</span>
-            </div>
-          </div>
-        `;
-      }).join("");
-
-      container.innerHTML = `
-        <div class="dual-head-row">
-          <span class="dual-head-a">${nameA} 達成率</span>
-          <span class="dual-head-mid">日期</span>
-          <span class="dual-head-b">${nameB} 達成率</span>
-        </div>
-        ${rowsHtml || `<div class="history-empty">此區間尚無紀錄</div>`}
-      `;
+      document.getElementById("pk-wins-a").textContent = `滿分 ${fullA} 天 · 累積 ${repsA} 下`;
+      document.getElementById("pk-wins-b").textContent = `滿分 ${fullB} 天 · 累積 ${repsB} 下`;
     } else {
       dualBox.classList.add("hidden");
-      barWrap.classList.add("hidden");
       personalBox.classList.remove("hidden");
-
       const uName = state.users[activeUser].name;
       const myAvg = activeUser === "mingyi" ? avgA : avgB;
       const myFull = activeUser === "mingyi" ? fullA : fullB;
       const myReps = activeUser === "mingyi" ? repsA : repsB;
-
-      document.getElementById("personal-kpi-user").textContent = `${uName}平均達成率`;
+      document.getElementById("personal-kpi-user").textContent = `${uName}${periodWord}`;
       document.getElementById("personal-kpi-avg").textContent = `${myAvg}%`;
       document.getElementById("personal-kpi-full").textContent = `${myFull} 天`;
       document.getElementById("personal-kpi-reps").textContent = `${myReps} 下`;
-
-      if (rateRange === "week") {
-        breakdownTitle.textContent = `${uName} · 本週每日達標百分比`;
-        container.innerHTML = [...dates].reverse().map((dk) => {
-          const d = parseDateKey(dk);
-          const pct = getUserPct(activeUser, dk);
-          const isToday = dk === tKey;
-          return `
-            <div class="personal-day-row ${isToday ? "today" : ""}" data-jump-date="${dk}">
-              <span class="dual-day-date num-font" style="text-align:left">${d.getMonth() + 1}/${d.getDate()} (${DOW_ZH[d.getDay()]})</span>
-              <div class="personal-bar-track"><div class="personal-bar-fill ${pct >= 100 ? "full" : ""}" style="width:${pct}%"></div></div>
-              <span class="dual-pct num-font ${pct === 0 ? "zero" : ""}" style="text-align:right;color:${pct >= 100 ? "var(--user-a)" : pct > 0 ? "var(--user-b)" : "var(--text-muted)"}">${pct}%</span>
-            </div>
-          `;
-        }).join("");
-      } else {
-        breakdownTitle.textContent = `${uName} · ${label} 每日達標日曆`;
-        const firstDow = new Date(period.year, period.month, 1).getDay();
-        const dowHeaders = DOW_ZH.map((z) => `<div class="month-cal-dow">${z}</div>`).join("");
-        const blanks = Array.from({ length: firstDow }, () => `<div class="month-cal-cell empty"></div>`).join("");
-        const dayCells = dates.map((dk, idx) => {
-          const pct = getUserPct(activeUser, dk);
-          const isToday = dk === tKey;
-          const cls = pct >= 100 ? "full" : pct > 0 ? "partial" : "";
-          return `
-            <div class="month-cal-cell ${cls} ${isToday ? "today" : ""}" data-jump-date="${dk}">
-              <span class="month-cal-day num-font">${idx + 1}</span>
-              <span class="month-cal-pct num-font">${pct}%</span>
-            </div>
-          `;
-        }).join("");
-        container.innerHTML = `<div class="month-cal-grid">${dowHeaders}${blanks}${dayCells}</div>`;
-      }
     }
 
     // Per-exercise compare
@@ -1752,19 +1850,25 @@
     });
     document.getElementById("btn-rate-prev").addEventListener("click", () => {
       rateOffset--;
+      rateFocusDate = null;
       renderPKTab();
     });
     document.getElementById("btn-rate-next").addEventListener("click", () => {
       if (rateOffset < 0) {
         rateOffset++;
+        rateFocusDate = null;
         renderPKTab();
       }
     });
-    document.getElementById("rate-daily-container").addEventListener("click", (e) => {
-      const target = e.target.closest("[data-jump-date]");
-      if (!target) return;
-      const dk = target.dataset.jumpDate;
-      if (dk > todayKey()) return;
+    document.getElementById("rate-curve-wrap").addEventListener("click", (e) => {
+      const col = e.target.closest("[data-curve-date]");
+      if (!col) return;
+      rateFocusDate = col.dataset.curveDate;
+      renderPKTab();
+    });
+    document.getElementById("btn-curve-jump").addEventListener("click", (e) => {
+      const dk = e.currentTarget.dataset.jumpDate;
+      if (!dk || dk > todayKey()) return;
       selectedDate = dk;
       activeTab = "grid";
       document.querySelectorAll(".view-tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === "grid"));

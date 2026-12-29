@@ -160,12 +160,12 @@
         <!-- Mode & Period Controls -->
         <div class="rate-controls-top">
           <div class="seg-group" role="tablist" aria-label="檢視模式">
-            <button id="rate-mode-compare" class="seg-btn active" data-rate-mode="compare" type="button">雙人左右比較</button>
-            <button id="rate-mode-personal" class="seg-btn" data-rate-mode="personal" type="button">個人達成率</button>
+            <button id="rate-mode-compare" class="seg-btn active" data-rate-mode="compare" type="button">雙人比較</button>
+            <button id="rate-mode-personal" class="seg-btn" data-rate-mode="personal" type="button">個人曲線</button>
           </div>
           <div class="seg-group compact" role="tablist" aria-label="週月切換">
-            <button id="rate-range-week" class="seg-btn active" data-rate-range="week" type="button">週</button>
-            <button id="rate-range-month" class="seg-btn" data-rate-range="month" type="button">月</button>
+            <button id="rate-range-week" class="seg-btn active" data-rate-range="week" type="button">週檢視</button>
+            <button id="rate-range-month" class="seg-btn" data-rate-range="month" type="button">月檢視</button>
           </div>
         </div>
 
@@ -175,18 +175,32 @@
           <button id="btn-rate-next" class="date-nav-btn" type="button" aria-label="下一區間">›</button>
         </div>
 
-        <!-- Summary Scoreboard (Dual or Personal) -->
-        <div id="rate-summary-dual" class="pk-scoreboard">
-          <div class="pk-side side-a">
-            <div class="pk-side-name" id="pk-name-a">明翊</div>
-            <div class="pk-side-val num-font" id="pk-avg-a">0%</div>
-            <div class="pk-side-sub" id="pk-wins-a">滿分 0 天 · 0 下</div>
+        <!-- Smooth Curve Chart Header & Legend -->
+        <div class="curve-header-row">
+          <span id="rate-breakdown-title" class="curve-title">本週達成率趨勢</span>
+          <div id="curve-legend" class="curve-legend"></div>
+        </div>
+
+        <!-- Selected Point Tooltip Bar -->
+        <div id="curve-tooltip-bar" class="curve-tooltip-bar">
+          <span id="curve-tooltip-text" class="num-font">點擊曲線上任一天查看精準達成率</span>
+          <button id="btn-curve-jump" class="curve-jump-btn hidden" type="button">看當天格子 →</button>
+        </div>
+
+        <!-- Interactive SVG Smooth Spline Curve Chart -->
+        <div id="rate-curve-wrap" class="rate-curve-wrap"></div>
+
+        <!-- Summary Scoreboard (Dual Left/Right Cards or Personal KPI) -->
+        <div id="rate-summary-dual" class="dual-summary-cards">
+          <div class="dual-sum-card sum-a">
+            <div class="dual-sum-title"><span id="pk-name-a">明翊</span> · <span class="sum-period-word">本週平均</span></div>
+            <div class="dual-sum-pct num-font" id="pk-avg-a">0%</div>
+            <div class="dual-sum-sub" id="pk-wins-a">滿分 0 天 · 0 下</div>
           </div>
-          <div class="pk-vs num-font">VS</div>
-          <div class="pk-side side-b">
-            <div class="pk-side-name" id="pk-name-b">偉榮</div>
-            <div class="pk-side-val num-font" id="pk-avg-b">0%</div>
-            <div class="pk-side-sub" id="pk-wins-b">滿分 0 天 · 0 下</div>
+          <div class="dual-sum-card sum-b">
+            <div class="dual-sum-title"><span id="pk-name-b">偉榮</span> · <span class="sum-period-word">本週平均</span></div>
+            <div class="dual-sum-pct num-font" id="pk-avg-b">0%</div>
+            <div class="dual-sum-sub" id="pk-wins-b">滿分 0 天 · 0 下</div>
           </div>
         </div>
 
@@ -204,18 +218,6 @@
             <div class="kpi-value num-font" id="personal-kpi-reps">0</div>
           </div>
         </div>
-
-        <div id="pk-bar-wrap" class="pk-bar-track">
-          <div id="pk-bar-a" class="pk-bar-fill-a" style="width: 50%"></div>
-          <div id="pk-bar-b" class="pk-bar-fill-b" style="width: 50%"></div>
-        </div>
-
-        <!-- Daily Completion Rate Breakdown -->
-        <div class="rate-section-subhead">
-          <span id="rate-breakdown-title">每日運動達標百分比</span>
-          <span class="rate-hint-mini">點擊日期可切換查看</span>
-        </div>
-        <div id="rate-daily-container" class="rate-daily-container"></div>
       </div>
 
       <!-- Per-Exercise Head-to-Head Today -->
