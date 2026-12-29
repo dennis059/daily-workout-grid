@@ -178,6 +178,7 @@
   let reminderTimer = null;
   let audioCtx = null;
   let currentAudioEl = null;
+  let deferredInstallPrompt = null;
 
   function getSavedGeminiKey() {
     try { return localStorage.getItem(GEMINI_KEY_STORAGE) || ""; } catch (_) { return ""; }
@@ -1696,6 +1697,30 @@
       }
     });
     document.getElementById("btn-save-settings").addEventListener("click", saveSettings);
+    document.getElementById("btn-open-install").addEventListener("click", () => {
+      document.getElementById("settings-drawer").classList.add("hidden");
+      document.getElementById("btn-native-install").classList.toggle("hidden", !deferredInstallPrompt);
+      document.getElementById("install-modal").classList.remove("hidden");
+    });
+    document.getElementById("btn-close-install").addEventListener("click", () => {
+      document.getElementById("install-modal").classList.add("hidden");
+    });
+    document.getElementById("install-modal").addEventListener("click", (e) => {
+      if (e.target.id === "install-modal") {
+        document.getElementById("install-modal").classList.add("hidden");
+      }
+    });
+    document.getElementById("btn-native-install").addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice?.outcome === "accepted") {
+        showToast("🎉 已開始安裝到手機桌面！");
+        document.getElementById("install-modal").classList.add("hidden");
+      }
+      deferredInstallPrompt = null;
+      document.getElementById("btn-native-install").classList.add("hidden");
+    });
     document.getElementById("btn-seed-demo").addEventListener("click", seedDemoHistory);
     document.getElementById("btn-export-data").addEventListener("click", exportBackup);
 
@@ -1744,6 +1769,15 @@
 
     if ("speechSynthesis" in window) {
       window.speechSynthesis.getVoices();
+    }
+
+    // PWA Install Prompt & Service Worker registration
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
 
     await syncFromServer();

@@ -3,7 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0A0D18" />
+  <meta name="theme-color" content="#090C16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="運動滿分格" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png" />
   <title>每日運動滿分格 · 明翊 × 偉榮</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -351,6 +358,13 @@
         <hr class="drawer-divider" />
 
         <div class="setting-group">
+          <label class="setting-label">手機桌面捷徑（像 App 一樣打開）</label>
+          <button id="btn-open-install" class="btn-secondary-outline" style="height:42px;font-size:13.5px" type="button">📱 加到手機桌面（安裝圖示）</button>
+        </div>
+
+        <hr class="drawer-divider" />
+
+        <div class="setting-group">
           <label class="setting-label">資料備份與同步</label>
           <div class="bot-btn-row">
             <button id="btn-export-data" class="btn-secondary-outline" type="button">匯出 JSON 備份</button>
@@ -402,6 +416,42 @@
         <div id="auth-error" class="auth-error hidden"></div>
         <button class="btn-primary-yellow" style="width:100%;height:44px;margin-top:4px" type="submit">使用 Email 登入</button>
       </form>
+    </div>
+  </div>
+
+  <!-- Add to Home Screen Modal -->
+  <div id="install-modal" class="confirm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="install-title">
+    <div class="auth-card">
+      <div class="auth-card-head">
+        <h3 id="install-title" class="confirm-title" style="margin:0">📱 加到手機桌面</h3>
+        <button id="btn-close-install" class="icon-circle-btn small" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div class="install-preview-row">
+        <img class="install-app-icon" src="./assets/icons/icon-192.png" alt="運動滿分格圖示" />
+        <div>
+          <div class="install-app-name">運動滿分格</div>
+          <div class="install-app-sub">全螢幕啟動 · 免開瀏覽器網址列</div>
+        </div>
+      </div>
+      <button id="btn-native-install" class="btn-primary-yellow hidden" style="width:100%;height:44px;margin-bottom:12px" type="button">⚡ 一鍵安裝到手機桌面</button>
+      <div class="install-steps">
+        <div class="install-step-box">
+          <div class="install-step-title">🍎 iPhone（Safari）</div>
+          <ol class="install-ol">
+            <li>點畫面底部中間的 <strong>「分享」</strong> 圖示（方框＋向上箭頭）</li>
+            <li>往下滑選擇 <strong>「加入主畫面」</strong></li>
+            <li>點右上角 <strong>「新增」</strong>，桌面就會出現專屬霓虹 App 圖示！</li>
+          </ol>
+        </div>
+        <div class="install-step-box">
+          <div class="install-step-title">🤖 Android（Chrome）</div>
+          <ol class="install-ol">
+            <li>點右上角 <strong>「⋮」</strong> 選單</li>
+            <li>選擇 <strong>「安裝應用程式」</strong> 或 <strong>「加到主畫面」</strong></li>
+            <li>點 <strong>「安裝」</strong> 即可在桌面一鍵開啟！</li>
+          </ol>
+        </div>
+      </div>
     </div>
   </div>
 

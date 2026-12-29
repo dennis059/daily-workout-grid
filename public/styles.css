@@ -61,7 +61,7 @@ body {
   width: 100%;
   max-width: 480px;
   margin: 0 auto;
-  padding: 12px 16px 48px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(48px + env(safe-area-inset-bottom, 0px));
   position: relative;
 }
 
@@ -1527,6 +1527,64 @@ body {
 .voice-test-btn {
   height: 38px !important;
   font-size: 13px !important;
+}
+
+.install-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+
+.install-app-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 15px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 16px rgba(34, 211, 238, 0.25);
+  flex-shrink: 0;
+}
+
+.install-app-name {
+  font-size: 16px;
+  font-weight: 800;
+  margin-bottom: 3px;
+}
+
+.install-app-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.install-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.install-step-box {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.install-step-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--user-a);
+  margin-bottom: 6px;
+}
+
+.install-ol {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-secondary);
 }
 
 .setting-select,
