@@ -361,11 +361,22 @@
         <button id="btn-logout" class="btn-secondary-outline" style="width:100%;height:40px;margin-top:10px" type="button">登出帳號</button>
       </div>
 
+      <div class="auth-quick-list">
+        <button class="auth-quick-btn auth-quick-weirong" data-email="denniswa@gmail.com" type="button">
+          <div class="auth-quick-name">偉榮</div>
+          <div class="auth-quick-email">denniswa@gmail.com</div>
+        </button>
+        <button class="auth-quick-btn auth-quick-mingyi" data-email="supper889988@gmail.com" type="button">
+          <div class="auth-quick-name">明翊</div>
+          <div class="auth-quick-email">supper889988@gmail.com</div>
+        </button>
+      </div>
+
       <form id="auth-form" class="auth-form">
-        <label class="setting-label" for="auth-email-input">請輸入授權 Email</label>
+        <label class="setting-label" for="auth-email-input">或直接輸入 Email 登入（免密碼）</label>
         <input id="auth-email-input" class="setting-input" type="email" placeholder="例如：denniswa@gmail.com" autocomplete="email" required />
         <div id="auth-error" class="auth-error hidden"></div>
-        <button class="btn-primary-yellow" style="width:100%;height:44px;margin-top:4px" type="submit">驗證並登入</button>
+        <button class="btn-primary-yellow" style="width:100%;height:44px;margin-top:4px" type="submit">使用 Email 登入</button>
       </form>
     </div>
   </div>

@@ -1449,6 +1449,11 @@
       e.preventDefault();
       loginWithEmail(document.getElementById("auth-email-input").value);
     });
+    document.querySelectorAll(".auth-quick-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        loginWithEmail(btn.dataset.email);
+      });
+    });
     document.getElementById("btn-logout").addEventListener("click", logoutAccount);
     document.getElementById("btn-readonly-action").addEventListener("click", () => {
       if (!currentAuth) {
