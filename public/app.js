@@ -898,27 +898,30 @@
     const totalB = getUserDayTotal("weirong", selectedDate);
     const totalTarget = getTotalTarget();
 
+    const d = parseDateKey(selectedDate);
     document.getElementById("date-label").textContent =
-      `${formatDisplayDate(selectedDate)} · ${nameA} × ${nameB}互相督促`;
+      `${d.getMonth() + 1}/${d.getDate()} (${DOW_ZH[d.getDay()]})`;
 
     const nextBtn = document.getElementById("btn-next-day");
     nextBtn.disabled = selectedDate >= todayKey();
 
     const pkBanner = document.getElementById("pk-banner");
     if (totalA >= totalTarget && totalB >= totalTarget) {
-      pkBanner.textContent = `🏆 ${nameA}與${nameB}今日都滿分了，太強啦！`;
+      pkBanner.textContent = `🏆 雙人皆滿分！`;
     } else if (totalA > totalB) {
-      pkBanner.textContent = `${nameA}領先 ${totalA - totalB} 下，${nameB}加油追上！`;
+      pkBanner.textContent = `${nameA}領先 ${totalA - totalB} 下，${nameB}追上！`;
     } else if (totalB > totalA) {
-      pkBanner.textContent = `${nameB}領先 ${totalB - totalA} 下，${nameA}加油追上！`;
+      pkBanner.textContent = `${nameB}領先 ${totalB - totalA} 下，${nameA}追上！`;
     } else if (totalA === 0) {
-      pkBanner.textContent = `今天還沒開始，誰要搶先點亮第一格？`;
+      pkBanner.textContent = `誰先點亮第一格？`;
     } else {
-      pkBanner.textContent = `${nameA}與${nameB}目前平手（各 ${totalA} 下），快搶先一步！`;
+      pkBanner.textContent = `平手（各 ${totalA} 下）！`;
     }
 
-    document.getElementById("switch-hint").textContent =
-      `點上面名字切換，下面格子就是記錄那個人的次數；兩人目標一樣，都是 ${totalTarget} 下。`;
+    const switchHint = document.getElementById("switch-hint");
+    if (switchHint) {
+      switchHint.textContent = `點上面名字切換，下面格子就是記錄那個人的次數；兩人目標一樣，都是 ${totalTarget} 下。`;
+    }
     const infoNames = document.querySelector(".info-names");
     if (infoNames) infoNames.textContent = `${nameA} / ${nameB}`;
   }
@@ -939,9 +942,9 @@
       document.getElementById(`name-user-${suffix}`).textContent = state.users[id].name;
       const pct = getUserPct(id, selectedDate);
       document.getElementById(`pct-user-${suffix}`).textContent = String(pct);
-      document.getElementById(`reps-user-${suffix}`).textContent = `${total} / ${totalTarget} 下`;
+      document.getElementById(`reps-user-${suffix}`).textContent = `${total}/${totalTarget}下`;
       const rem = Math.max(0, totalTarget - total);
-      document.getElementById(`rem-user-${suffix}`).textContent = rem === 0 ? "今日已滿分！" : `還差 ${rem} 下`;
+      document.getElementById(`rem-user-${suffix}`).textContent = rem === 0 ? "滿分！" : `差${rem}`;
 
       const badge = document.getElementById(`badge-user-${suffix}`);
       badge.className = "user-badge";
@@ -1006,23 +1009,22 @@
       }).join("");
 
       return `
-        <article class="exercise-card ${isDone ? "done" : ""}" style="--ex-color:${ex.color}">
-          <div class="exercise-card-head">
-            <div class="exercise-title-wrap">
+        <article class="exercise-card compact-row-card ${isDone ? "done" : ""}" style="--ex-color:${ex.color}">
+          <div class="ex-compact-head">
+            <div class="ex-compact-left">
               <span class="exercise-name">${ex.name}</span>
-              ${isDone ? `<span class="exercise-done-pill">✓ 滿格</span>` : ""}
+              <span class="exercise-counter num-font">
+                <span class="exercise-counter-cur">${cur}</span><span class="exercise-counter-max">/${ex.target}</span>
+              </span>
+              ${isDone ? `<span class="exercise-done-pill">✓</span>` : ""}
             </div>
-            <div class="exercise-counter num-font">
-              <span class="exercise-counter-cur">${cur}</span>
-              <span class="exercise-counter-max"> / ${ex.target}</span>
+            <div class="ex-compact-btns">
+              <button class="ex-btn ex-btn-minus" data-ex="${ex.id}" data-delta="${-ex.minus}" ${cur <= 0 ? "disabled" : ""} type="button">-${ex.minus}</button>
+              <button class="ex-btn ex-btn-plus1" data-ex="${ex.id}" data-delta="${ex.plus1}" type="button">+${ex.plus1}</button>
+              <button class="ex-btn ex-btn-plus2" data-ex="${ex.id}" data-delta="${ex.plus2}" type="button">+${ex.plus2}</button>
             </div>
           </div>
-          <div class="tile-grid">${tilesHtml}</div>
-          <div class="exercise-actions">
-            <button class="ex-btn ex-btn-minus" data-ex="${ex.id}" data-delta="${-ex.minus}" ${cur <= 0 ? "disabled" : ""} type="button">-${ex.minus}</button>
-            <button class="ex-btn ex-btn-plus1" data-ex="${ex.id}" data-delta="${ex.plus1}" type="button">+${ex.plus1}</button>
-            <button class="ex-btn ex-btn-plus2" data-ex="${ex.id}" data-delta="${ex.plus2}" type="button">+${ex.plus2}</button>
-          </div>
+          <div class="tile-grid compact">${tilesHtml}</div>
         </article>
       `;
     }).join("");
@@ -1207,13 +1209,13 @@
     document.getElementById("rate-period-label").textContent = label;
     document.getElementById("btn-rate-next").disabled = rateOffset >= 0;
 
-    // Compact SVG geometry (matches reference heart-rate zone chart proportions)
+    // Ultra-Compact SVG geometry for one-screen dashboard
     const svgW = 400;
-    const svgH = 166;
-    const padL = 16;
-    const padR = 44; // Right-aligned Y-axis labels!
-    const padT = 14;
-    const padB = 26;
+    const svgH = 114;
+    const padL = 12;
+    const padR = 40;
+    const padT = 10;
+    const padB = 20;
     const plotW = svgW - padL - padR;
     const plotH = svgH - padT - padB;
     const baseY = padT + plotH;
@@ -1797,13 +1799,28 @@
       }
     });
 
-    // Tabs
-    document.querySelectorAll(".view-tab").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        activeTab = btn.dataset.tab;
-        document.querySelectorAll(".view-tab").forEach((b) => b.classList.toggle("active", b === btn));
-        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${activeTab}`));
-      });
+    // Collapsible History & Bot panels (keeps home screen 1-page compact)
+    const btnHist = document.getElementById("btn-toggle-history");
+    const btnBot = document.getElementById("btn-toggle-bot");
+    const panelHist = document.getElementById("panel-history");
+    const panelBot = document.getElementById("panel-bot");
+
+    btnHist.addEventListener("click", () => {
+      const opening = panelHist.classList.contains("hidden");
+      panelHist.classList.toggle("hidden", !opening);
+      panelBot.classList.add("hidden");
+      btnHist.classList.toggle("active", opening);
+      btnBot.classList.remove("active");
+      if (opening) panelHist.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    btnBot.addEventListener("click", () => {
+      const opening = panelBot.classList.contains("hidden");
+      panelBot.classList.toggle("hidden", !opening);
+      panelHist.classList.add("hidden");
+      btnBot.classList.toggle("active", opening);
+      btnHist.classList.remove("active");
+      if (opening) panelBot.scrollIntoView({ behavior: "smooth", block: "start" });
     });
 
     // Exercise Grid delegation (tiles & buttons)

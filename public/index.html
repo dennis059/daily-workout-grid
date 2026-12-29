@@ -15,14 +15,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261229d" />
+  <link rel="stylesheet" href="./styles.css?v=20261230a" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top App Header -->
-    <header class="app-header">
-      <button id="btn-back" class="icon-circle-btn" aria-label="返回或重整" title="重整同步">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Top App Header (Ultra-Compact) -->
+    <header class="app-header compact-header">
+      <button id="btn-back" class="icon-circle-btn tiny" aria-label="重整同步" title="重整同步">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="15 18 9 12 15 6"></polyline>
         </svg>
       </button>
@@ -36,23 +36,22 @@
       </div>
 
       <div class="header-actions">
-        <button id="btn-auth" class="auth-pill-btn" type="button" title="登入或切換帳號">
+        <button id="btn-auth" class="auth-pill-btn compact" type="button" title="登入或切換帳號">
           <span id="auth-pill-text">🔑 登入</span>
         </button>
-        <button id="btn-voice-toggle" class="icon-circle-btn" aria-label="語音加油開關" title="語音加油：開啟">
-          <svg id="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button id="btn-voice-toggle" class="icon-circle-btn tiny" aria-label="朗讀開關" title="朗讀：開啟">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
             <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
           </svg>
-          <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
             <line x1="23" y1="9" x2="17" y2="15"></line>
             <line x1="17" y1="9" x2="23" y2="15"></line>
           </svg>
         </button>
-        <button id="btn-menu" class="icon-circle-btn" aria-label="設定與功能選單" title="設定、小黃指令與提醒">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+        <button id="btn-menu" class="icon-circle-btn tiny" aria-label="設定選單" title="設定與個人化">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
             <circle cx="5" cy="12" r="1.8"></circle>
             <circle cx="12" cy="12" r="1.8"></circle>
             <circle cx="19" cy="12" r="1.8"></circle>
@@ -61,196 +60,168 @@
       </div>
     </header>
 
-    <!-- Date & Head-to-Head Banner -->
-    <section class="hero-banner">
-      <div class="date-row">
-        <button id="btn-prev-day" class="date-nav-btn" aria-label="前一天" title="查看前一天">‹</button>
-        <span id="date-label" class="date-label">12月29日 (二) · 明翊 × 偉榮互相督促</span>
-        <button id="btn-next-day" class="date-nav-btn" aria-label="後一天" title="查看後一天">›</button>
+    <!-- Compact Date + PK Status Strip -->
+    <section class="hero-strip">
+      <div class="date-row compact">
+        <button id="btn-prev-day" class="mini-nav-btn" aria-label="前一天" title="前一天">‹</button>
+        <span id="date-label" class="date-label">12/30 (三)</span>
+        <button id="btn-next-day" class="mini-nav-btn" aria-label="後一天" title="後一天">›</button>
       </div>
-      <div id="pk-banner" class="pk-banner">明翊領先 8 下，偉榮加油追上！</div>
+      <div id="pk-banner" class="pk-banner compact">明翊領先 8 下，偉榮加油追上！</div>
     </section>
 
-    <!-- Dual User Switcher Cards -->
-    <section class="user-cards-grid" aria-label="切換記錄成員">
-      <button id="card-user-a" class="user-card" data-user="mingyi" type="button">
-        <div class="user-card-top">
+    <!-- Compact Dual User Switcher Cards -->
+    <section class="user-cards-grid compact" aria-label="切換記錄成員">
+      <button id="card-user-a" class="user-card compact" data-user="mingyi" type="button">
+        <div class="user-card-compact-top">
           <span class="user-name" id="name-user-a">明翊</span>
+          <span class="user-pct-inline num-font"><span id="pct-user-a">6</span>%</span>
           <span class="user-badge" id="badge-user-a">領先</span>
         </div>
-        <div class="user-pct-row">
-          <span class="user-pct num-font" id="pct-user-a">6</span><span class="user-pct-sign num-font">%</span>
+        <div class="user-compact-meta num-font">
+          <span id="reps-user-a">18 / 320 下</span>
+          <span id="rem-user-a" class="user-rem-inline">差 302</span>
         </div>
-        <div class="user-reps num-font" id="reps-user-a">18 / 320 下</div>
-        <div class="user-rem" id="rem-user-a">還差 302 下</div>
         <div class="mini-bars" id="minibars-user-a"></div>
       </button>
 
-      <button id="card-user-b" class="user-card" data-user="weirong" type="button">
-        <div class="user-card-top">
+      <button id="card-user-b" class="user-card compact" data-user="weirong" type="button">
+        <div class="user-card-compact-top">
           <span class="user-name" id="name-user-b">偉榮</span>
+          <span class="user-pct-inline num-font"><span id="pct-user-b">3</span>%</span>
           <span class="user-badge" id="badge-user-b">記錄中</span>
         </div>
-        <div class="user-pct-row">
-          <span class="user-pct num-font" id="pct-user-b">3</span><span class="user-pct-sign num-font">%</span>
+        <div class="user-compact-meta num-font">
+          <span id="reps-user-b">10 / 320 下</span>
+          <span id="rem-user-b" class="user-rem-inline">差 310</span>
         </div>
-        <div class="user-reps num-font" id="reps-user-b">10 / 320 下</div>
-        <div class="user-rem" id="rem-user-b">還差 310 下</div>
         <div class="mini-bars" id="minibars-user-b"></div>
       </button>
     </section>
 
-    <p class="switch-hint" id="switch-hint">
-      點上面名字切換，下面格子就是記錄那個人的次數；兩人目標一樣，都是 320 下。
-    </p>
+    <!-- Embedded Compact PK Zone Curve Card (Directly on Home Page!) -->
+    <section class="pk-card compact-curve-card home-curve-card" aria-label="PK 進度分區曲線圖">
+      <div class="zone-top-bar">
+        <div class="seg-group micro" role="tablist" aria-label="時間範圍">
+          <button id="rate-range-day" class="seg-btn active" data-rate-range="day" type="button">當日</button>
+          <button id="rate-range-week" class="seg-btn" data-rate-range="week" type="button">一週</button>
+          <button id="rate-range-month" class="seg-btn" data-rate-range="month" type="button">一個月</button>
+        </div>
+        <div class="seg-group micro" role="tablist" aria-label="個人或雙人">
+          <button id="rate-mode-personal" class="seg-btn active" data-rate-mode="personal" type="button">個人</button>
+          <button id="rate-mode-compare" class="seg-btn" data-rate-mode="compare" type="button">雙人</button>
+        </div>
+        <div class="zone-nav-inline">
+          <button id="btn-rate-prev" class="mini-nav-btn" type="button" aria-label="上一區間">‹</button>
+          <span id="rate-period-label" class="zone-period-text num-font">今日</span>
+          <button id="btn-rate-next" class="mini-nav-btn" type="button" aria-label="下一區間">›</button>
+        </div>
+      </div>
 
-    <!-- View Tabs -->
-    <nav class="view-tabs" aria-label="頁面分頁">
-      <button class="view-tab active" data-tab="grid" type="button">今日滿分格</button>
-      <button class="view-tab" data-tab="pk" type="button">PK 戰績</button>
-      <button class="view-tab" data-tab="bot" type="button">小黃助手</button>
-    </nav>
+      <div id="rate-curve-wrap" class="zone-curve-wrap compact"></div>
 
-    <!-- TAB 1: Today's Grid -->
-    <main id="tab-grid" class="tab-panel active">
-      <div class="section-header-row">
+      <div class="zone-bottom-strip">
+        <span id="curve-tooltip-text" class="zone-meta-text num-font">偉榮 · 今日 3%</span>
+        <div id="curve-legend" class="zone-legend-row compact"></div>
+      </div>
+    </section>
+
+    <!-- Main One-Page Workout Grid -->
+    <main id="tab-grid" class="home-grid-main">
+      <div class="section-header-row compact">
         <div class="section-title-group">
-          <h2 id="active-grid-title" class="section-title">偉榮的格子</h2>
+          <h2 id="active-grid-title" class="section-title compact">偉榮的格子</h2>
           <span id="active-grid-summary" class="section-summary num-font">10 / 320 下 · 還差 310 下</span>
         </div>
-        <button id="btn-test-cheer" class="chip-btn" type="button" title="召喚 AI 加油夥伴">
-          ✨ 召喚加油
-        </button>
+        <button id="btn-test-cheer" class="chip-btn compact" type="button" title="召喚 AI 加油夥伴">✨ 加油</button>
       </div>
 
       <!-- Permission / Read-Only Banner -->
-      <div id="readonly-banner" class="readonly-banner hidden">
+      <div id="readonly-banner" class="readonly-banner compact hidden">
         <span id="readonly-banner-text">🔒 請先登入自己的 Email 帳號才能修改紀錄</span>
         <button id="btn-readonly-action" class="readonly-action-btn" type="button">立即登入</button>
       </div>
 
-      <!-- 5 Exercise Cards Container -->
-      <div id="exercise-list" class="exercise-list"></div>
+      <!-- 5 Ultra-Compact Exercise Cards Container -->
+      <div id="exercise-list" class="exercise-list compact"></div>
 
-      <!-- Bulk Action Button -->
-      <div class="bulk-actions single">
-        <button id="btn-full-score" class="btn-primary-yellow" type="button">
+      <!-- Full Score + Collapsible Extra Drawers Bar -->
+      <div class="bottom-action-bar">
+        <button id="btn-full-score" class="btn-primary-yellow compact" type="button">
           偉榮全部做完，一鍵滿分
         </button>
+        <button id="btn-toggle-history" class="mini-tool-btn" type="button" title="展開歷史紀錄與項目對比">📅 歷史</button>
+        <button id="btn-toggle-bot" class="mini-tool-btn" type="button" title="展開小黃助手與提醒">🤖 小黃</button>
       </div>
 
-      <!-- History Section -->
-      <section class="history-section">
-        <div class="history-header">
-          <h3 id="history-title" class="history-title">偉榮的歷史紀錄</h3>
-          <div class="streak-pill" id="streak-pill">🔥 連續 0 天</div>
+      <!-- Collapsible History & Per-Exercise Compare Section -->
+      <section id="panel-history" class="collapsible-panel hidden" aria-label="歷史紀錄與項目對比">
+        <div class="pk-card compact-sub-card">
+          <div class="history-header">
+            <h3 id="history-title" class="history-title">偉榮的歷史紀錄</h3>
+            <div class="streak-pill" id="streak-pill">🔥 連續 0 天</div>
+          </div>
+          <div id="week-strip" class="week-strip" aria-label="近 7 日達標狀況"></div>
+          <div id="history-list" class="history-list"></div>
         </div>
 
-        <!-- 7-Day Mini Calendar Strip -->
-        <div id="week-strip" class="week-strip" aria-label="近 7 日達標狀況"></div>
+        <div class="pk-card compact-sub-card">
+          <div class="pk-card-header">
+            <h3 class="pk-card-title">今日各項目對比</h3>
+            <span class="pk-period-tag" id="pk-today-tag">今日</span>
+          </div>
+          <div id="pk-exercise-compare" class="pk-compare-list"></div>
+        </div>
 
-        <!-- History List -->
-        <div id="history-list" class="history-list"></div>
+        <div class="pk-card compact-sub-card">
+          <div class="pk-card-header">
+            <h3 class="pk-card-title">即時動態紀錄</h3>
+            <span class="pk-period-tag">互相看得見</span>
+          </div>
+          <div id="activity-feed" class="activity-feed"></div>
+        </div>
+      </section>
+
+      <!-- Collapsible XiaoHuang Bot & 30-Min Reminder Section -->
+      <section id="panel-bot" class="collapsible-panel hidden" aria-label="小黃 LINE 機器人與半小時提醒">
+        <div class="pk-card compact-sub-card">
+          <div class="pk-card-header">
+            <h3 class="pk-card-title">⏰ 每半小時督促提醒</h3>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggle-reminder" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="reminder-preview-box">
+            <div class="reminder-preview-label">下次推播預覽（<span id="next-reminder-time">--:--</span>）</div>
+            <div id="reminder-preview-text" class="reminder-preview-text"></div>
+          </div>
+          <div class="bot-btn-row">
+            <button id="btn-preview-reminder" class="btn-secondary-outline" type="button">立即試發提醒</button>
+            <button id="btn-copy-reminder" class="btn-secondary-outline" type="button">複製到 LINE 群組</button>
+          </div>
+        </div>
+
+        <div class="pk-card compact-sub-card">
+          <div class="pk-card-header">
+            <h3 class="pk-card-title">🤖 跟小黃聊天快速記錄</h3>
+            <span class="pk-period-tag">指令直通</span>
+          </div>
+          <div id="bot-chat-log" class="bot-chat-log"></div>
+          <div class="quick-cmd-chips">
+            <button class="cmd-chip" data-cmd="進度" type="button">進度</button>
+            <button class="cmd-chip" data-cmd="伏地挺身 +10" type="button">伏地挺身 +10</button>
+            <button class="cmd-chip" data-cmd="做完了" type="button">做完了</button>
+            <button class="cmd-chip" data-cmd="明翊做完了" type="button">明翊做完了</button>
+            <button class="cmd-chip" data-cmd="偉榮做完了" type="button">偉榮做完了</button>
+          </div>
+          <form id="bot-chat-form" class="bot-input-row">
+            <input id="bot-chat-input" class="bot-input" type="text" placeholder="跟小黃說：偉榮伏地挺身+10 或 做完了…" autocomplete="off" />
+            <button class="bot-send-btn" type="submit">送出</button>
+          </form>
+        </div>
       </section>
     </main>
-
-    <!-- TAB 2: PK Stats, Compact Zone Curve Chart & Activity Feed -->
-    <section id="tab-pk" class="tab-panel" aria-label="兩人對戰戰績與達成率">
-      <div class="pk-card compact-curve-card">
-        <!-- Single Compact Control Row -->
-        <div class="rate-controls-top">
-          <div class="seg-group compact" role="tablist" aria-label="時間範圍">
-            <button id="rate-range-day" class="seg-btn active" data-rate-range="day" type="button">當日</button>
-            <button id="rate-range-week" class="seg-btn" data-rate-range="week" type="button">一週</button>
-            <button id="rate-range-month" class="seg-btn" data-rate-range="month" type="button">一個月</button>
-          </div>
-          <div class="seg-group compact" role="tablist" aria-label="個人或雙人">
-            <button id="rate-mode-personal" class="seg-btn active" data-rate-mode="personal" type="button">個人</button>
-            <button id="rate-mode-compare" class="seg-btn" data-rate-mode="compare" type="button">雙人</button>
-          </div>
-        </div>
-
-        <!-- Inline Compact Status & Period Nav -->
-        <div class="zone-meta-row">
-          <span id="curve-tooltip-text" class="zone-meta-text num-font">偉榮 · 當日完成 0%</span>
-          <div class="zone-nav-inline">
-            <button id="btn-rate-prev" class="mini-nav-btn" type="button" aria-label="上一區間">‹</button>
-            <span id="rate-period-label" class="zone-period-text num-font">今日</span>
-            <button id="btn-rate-next" class="mini-nav-btn" type="button" aria-label="下一區間">›</button>
-          </div>
-        </div>
-
-        <!-- Compact Garmin/Health-style Zone Curve Chart -->
-        <div id="rate-curve-wrap" class="zone-curve-wrap"></div>
-
-        <!-- Bottom Legend (Zone dots or Dual legend) -->
-        <div id="curve-legend" class="zone-legend-row"></div>
-      </div>
-
-      <!-- Per-Exercise Head-to-Head Today -->
-      <div class="pk-card">
-        <div class="pk-card-header">
-          <h3 class="pk-card-title">今日各項目對比</h3>
-          <span class="pk-period-tag" id="pk-today-tag">今日</span>
-        </div>
-        <div id="pk-exercise-compare" class="pk-compare-list"></div>
-      </div>
-
-      <!-- Live Activity Log -->
-      <div class="pk-card">
-        <div class="pk-card-header">
-          <h3 class="pk-card-title">即時動態紀錄</h3>
-          <span class="pk-period-tag">互相看得見</span>
-        </div>
-        <div id="activity-feed" class="activity-feed"></div>
-      </div>
-    </section>
-
-    <!-- TAB 3: XiaoHuang LINE Bot & 30-Min Reminder -->
-    <section id="tab-bot" class="tab-panel" aria-label="小黃 LINE 機器人與半小時提醒">
-      <div class="pk-card">
-        <div class="pk-card-header">
-          <h3 class="pk-card-title">⏰ 每半小時督促提醒</h3>
-          <label class="toggle-switch">
-            <input type="checkbox" id="toggle-reminder" />
-            <span class="toggle-slider"></span>
-          </label>
-        </div>
-        <p class="card-desc">
-          開啟後，每 30 分鐘會依兩人最新進度自動產生互相督促的提醒文案（支援瀏覽器通知與 LINE Bot 定時推播）。
-        </p>
-        <div class="reminder-preview-box">
-          <div class="reminder-preview-label">下次推播預覽（<span id="next-reminder-time">--:--</span>）</div>
-          <div id="reminder-preview-text" class="reminder-preview-text"></div>
-        </div>
-        <div class="bot-btn-row">
-          <button id="btn-preview-reminder" class="btn-secondary-outline" type="button">立即試發提醒</button>
-          <button id="btn-copy-reminder" class="btn-secondary-outline" type="button">複製到 LINE 群組</button>
-        </div>
-      </div>
-
-      <div class="pk-card">
-        <div class="pk-card-header">
-          <h3 class="pk-card-title">🤖 跟小黃聊天快速記錄</h3>
-          <span class="pk-period-tag">指令直通</span>
-        </div>
-        <p class="card-desc">
-          在 LINE 聊天或下方直接對小黃說：「做完了」、「偉榮做完了」、「明翊伏地挺身+10」、「單槓 6 下」、「進度」即可即時寫入格子。
-        </p>
-        <div id="bot-chat-log" class="bot-chat-log"></div>
-        <div class="quick-cmd-chips">
-          <button class="cmd-chip" data-cmd="進度" type="button">進度</button>
-          <button class="cmd-chip" data-cmd="伏地挺身 +10" type="button">伏地挺身 +10</button>
-          <button class="cmd-chip" data-cmd="做完了" type="button">做完了</button>
-          <button class="cmd-chip" data-cmd="明翊做完了" type="button">明翊做完了</button>
-          <button class="cmd-chip" data-cmd="偉榮做完了" type="button">偉榮做完了</button>
-        </div>
-        <form id="bot-chat-form" class="bot-input-row">
-          <input id="bot-chat-input" class="bot-input" type="text" placeholder="跟小黃說：偉榮伏地挺身+10 或 做完了…" autocomplete="off" />
-          <button class="bot-send-btn" type="submit">送出</button>
-        </form>
-      </div>
-    </section>
   </div>
 
   <!-- AI Cheerleader Modal / Overlay -->
@@ -475,6 +446,6 @@
   <!-- Confetti Canvas -->
   <canvas id="confetti-canvas" class="confetti-canvas"></canvas>
 
-  <script src="./app.js?v=20261229d"></script>
+  <script src="./app.js?v=20261230a"></script>
 </body>
 </html>
