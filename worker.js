@@ -7,6 +7,16 @@
  */
 
 const STATE_KEY = "workout_grid_state_v2";
+const AUTHORIZED_EMAILS = {
+  "denniswa@gmail.com": "weirong",
+  "denniswa@gamil.com": "weirong",
+  "supper889988@gmail.com": "mingyi"
+};
+
+function isAuthorizedActor(request, body, targetUserId) {
+  const email = String(request.headers.get("x-user-email") || body?.actorEmail || "").trim().toLowerCase();
+  return AUTHORIZED_EMAILS[email] === targetUserId;
+}
 const DEFAULT_EXERCISES = [
   { id: "pushup",   name: "伏地挺身",   target: 50,  color: "#34D399", minus: 5,  plus1: 5,  plus2: 10 },
   { id: "pullup",   name: "單槓",       target: 20,  color: "#22D3EE", minus: 2,  plus1: 2,  plus2: 4  },
@@ -146,7 +156,11 @@ export default {
 
     if (pathname === "/api/record" && request.method === "POST") {
       const state = await getState(env);
-      const { date = todayKey(), userId, exerciseId, value, activityText } = await request.json();
+      const body = await request.json();
+      const { date = todayKey(), userId, exerciseId, value, activityText } = body;
+      if (!isAuthorizedActor(request, body, userId)) {
+        return jsonResponse({ ok: false, error: "Forbidden: account mismatch" }, 403);
+      }
       const day = ensureDay(state, date);
       const ex = state.exercises.find((e) => e.id === exerciseId);
       if (ex && day[userId]) {
@@ -162,7 +176,11 @@ export default {
 
     if (pathname === "/api/full-score" && request.method === "POST") {
       const state = await getState(env);
-      const { date = todayKey(), userId, activityText } = await request.json();
+      const body = await request.json();
+      const { date = todayKey(), userId, activityText } = body;
+      if (!isAuthorizedActor(request, body, userId)) {
+        return jsonResponse({ ok: false, error: "Forbidden: account mismatch" }, 403);
+      }
       const day = ensureDay(state, date);
       state.exercises.forEach((ex) => { day[userId][ex.id] = ex.target; });
       if (activityText) {
@@ -175,7 +193,11 @@ export default {
 
     if (pathname === "/api/reset" && request.method === "POST") {
       const state = await getState(env);
-      const { date = todayKey(), userId, activityText } = await request.json();
+      const body = await request.json();
+      const { date = todayKey(), userId, activityText } = body;
+      if (!isAuthorizedActor(request, body, userId)) {
+        return jsonResponse({ ok: false, error: "Forbidden: account mismatch" }, 403);
+      }
       const day = ensureDay(state, date);
       state.exercises.forEach((ex) => { day[userId][ex.id] = 0; });
       if (activityText) {

@@ -7,6 +7,17 @@ const PUBLIC_DIR = path.join(__dirname, "public");
 const DATA_DIR = path.join(__dirname, "data");
 const STORE_PATH = path.join(DATA_DIR, "store.json");
 
+const AUTHORIZED_EMAILS = {
+  "denniswa@gmail.com": "weirong",
+  "denniswa@gamil.com": "weirong",
+  "supper889988@gmail.com": "mingyi"
+};
+
+function isAuthorizedActor(req, body, targetUserId) {
+  const email = String(req.headers["x-user-email"] || body?.actorEmail || "").trim().toLowerCase();
+  return AUTHORIZED_EMAILS[email] === targetUserId;
+}
+
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -131,8 +142,10 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (req.method === "POST" && pathname === "/api/record") {
-        const { date = todayKey(), userId, exerciseId, value, activityText } = await readJsonBody(req);
+        const body = await readJsonBody(req);
+        const { date = todayKey(), userId, exerciseId, value, activityText } = body;
         if (!userId || !exerciseId) return sendJson(res, 400, { ok: false, error: "Missing fields" });
+        if (!isAuthorizedActor(req, body, userId)) return sendJson(res, 403, { ok: false, error: "Forbidden: account mismatch" });
         const day = ensureDay(state, date);
         const ex = state.exercises.find((e) => e.id === exerciseId);
         if (!ex) return sendJson(res, 404, { ok: false, error: "Unknown exercise" });
@@ -146,7 +159,9 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (req.method === "POST" && pathname === "/api/full-score") {
-        const { date = todayKey(), userId, activityText } = await readJsonBody(req);
+        const body = await readJsonBody(req);
+        const { date = todayKey(), userId, activityText } = body;
+        if (!isAuthorizedActor(req, body, userId)) return sendJson(res, 403, { ok: false, error: "Forbidden: account mismatch" });
         const day = ensureDay(state, date);
         state.exercises.forEach((ex) => { day[userId][ex.id] = ex.target; });
         if (activityText) {
@@ -158,7 +173,9 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (req.method === "POST" && pathname === "/api/reset") {
-        const { date = todayKey(), userId, activityText } = await readJsonBody(req);
+        const body = await readJsonBody(req);
+        const { date = todayKey(), userId, activityText } = body;
+        if (!isAuthorizedActor(req, body, userId)) return sendJson(res, 403, { ok: false, error: "Forbidden: account mismatch" });
         const day = ensureDay(state, date);
         state.exercises.forEach((ex) => { day[userId][ex.id] = 0; });
         if (activityText) {

@@ -143,6 +143,135 @@ body {
   gap: 8px;
 }
 
+.auth-pill-btn {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 212, 31, 0.35);
+  background: rgba(255, 212, 31, 0.12);
+  color: var(--user-a);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.auth-pill-btn.logged-mingyi {
+  border-color: rgba(255, 212, 31, 0.55);
+  background: rgba(255, 212, 31, 0.16);
+  color: var(--user-a);
+}
+
+.auth-pill-btn.logged-weirong {
+  border-color: rgba(34, 211, 238, 0.55);
+  background: rgba(34, 211, 238, 0.16);
+  color: var(--user-b);
+}
+
+.auth-pill-btn:active {
+  transform: scale(0.95);
+}
+
+.readonly-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(255, 212, 31, 0.08);
+  border: 1px solid rgba(255, 212, 31, 0.32);
+  border-radius: 13px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.readonly-action-btn {
+  border: none;
+  border-radius: 999px;
+  background: var(--user-a);
+  color: #10131e;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 6px 11px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.exercise-list.is-locked .grid-tile,
+.exercise-list.is-locked .ex-btn {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.bulk-actions button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  filter: grayscale(0.35);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 360px;
+  background: #141b30;
+  border: 1.5px solid var(--border-bright);
+  border-radius: 20px;
+  padding: 18px 18px 20px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+}
+
+.auth-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.auth-desc {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auth-error {
+  font-size: 12.5px;
+  color: #f87171;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.auth-status-box {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+
+.auth-status-line {
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.auth-status-email {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  word-break: break-all;
+}
+
 /* Hero Date & PK Banner */
 .hero-banner {
   text-align: center;

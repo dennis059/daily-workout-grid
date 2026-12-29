@@ -5,6 +5,12 @@
   // Constants & Defaults
   // =========================================================================
   const STORAGE_KEY = "daily_workout_grid_v2";
+  const AUTH_STORAGE_KEY = "daily_workout_grid_auth_v1";
+  const AUTHORIZED_EMAILS = {
+    "denniswa@gmail.com": "weirong",
+    "denniswa@gamil.com": "weirong",
+    "supper889988@gmail.com": "mingyi"
+  };
   const DEFAULT_EXERCISES = [
     { id: "pushup",   name: "伏地挺身",   target: 50,  color: "#34D399", minus: 5,  plus1: 5,  plus2: 10, aliases: ["伏地挺身", "伏地", "pushup", "俯臥撐"] },
     { id: "pullup",   name: "單槓",       target: 20,  color: "#22D3EE", minus: 2,  plus1: 2,  plus2: 4,  aliases: ["單槓", "引體", "引體向上", "pullup"] },
@@ -137,6 +143,7 @@
 
   let state = createInitialState();
   let activeUser = "weirong";
+  let currentAuth = null; // { userId: "mingyi" | "weirong", email: string }
   let selectedDate = todayKey();
   let activeTab = "grid";
   let serverOnline = false;
@@ -235,15 +242,126 @@
     return false;
   }
 
+  function loadAuth() {
+    try {
+      const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.email) {
+        const uid = resolveUserByEmail(parsed.email);
+        if (uid) {
+          currentAuth = { userId: uid, email: parsed.email.trim().toLowerCase() };
+          activeUser = uid;
+        }
+      }
+    } catch (_) {}
+  }
+
+  function saveAuth() {
+    try {
+      if (currentAuth) {
+        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(currentAuth));
+      } else {
+        localStorage.removeItem(AUTH_STORAGE_KEY);
+      }
+    } catch (_) {}
+  }
+
+  function resolveUserByEmail(email) {
+    const normalized = String(email || "").trim().toLowerCase();
+    return AUTHORIZED_EMAILS[normalized] || null;
+  }
+
+  function canEditUser(userId) {
+    return !!(currentAuth && currentAuth.userId === userId);
+  }
+
+  function requireEditPermission(userId) {
+    if (canEditUser(userId)) return true;
+    const targetName = state.users[userId].name;
+    if (!currentAuth) {
+      showToast(`🔒 請先用「${targetName}」的 Email 登入才能修改`);
+      openAuthModal();
+    } else {
+      const myName = state.users[currentAuth.userId].name;
+      showToast(`🔒 目前登入為「${myName}」，僅能修改${myName}自己的紀錄`);
+    }
+    return false;
+  }
+
+  function openAuthModal() {
+    const modal = document.getElementById("auth-modal");
+    const errEl = document.getElementById("auth-error");
+    const statusBox = document.getElementById("auth-logged-in-box");
+    const input = document.getElementById("auth-email-input");
+
+    errEl.classList.add("hidden");
+    errEl.textContent = "";
+
+    if (currentAuth) {
+      statusBox.classList.remove("hidden");
+      document.getElementById("auth-current-name").textContent = state.users[currentAuth.userId].name;
+      document.getElementById("auth-current-email").textContent = currentAuth.email;
+      input.value = "";
+    } else {
+      statusBox.classList.add("hidden");
+      input.value = "";
+    }
+
+    modal.classList.remove("hidden");
+    setTimeout(() => input.focus(), 60);
+  }
+
+  function closeAuthModal() {
+    document.getElementById("auth-modal").classList.add("hidden");
+  }
+
+  function loginWithEmail(rawEmail) {
+    const normalized = String(rawEmail || "").trim().toLowerCase();
+    const uid = resolveUserByEmail(normalized);
+    const errEl = document.getElementById("auth-error");
+
+    if (!uid) {
+      errEl.textContent = "此 Email 不在授權名單內，請輸入偉榮或明翊的專屬 Email。";
+      errEl.classList.remove("hidden");
+      return false;
+    }
+
+    currentAuth = { userId: uid, email: normalized };
+    activeUser = uid;
+    saveAuth();
+    closeAuthModal();
+    renderAll();
+    showToast(`✅ 已登入「${state.users[uid].name}」，現在可以記錄你的進度！`);
+    return true;
+  }
+
+  function logoutAccount() {
+    currentAuth = null;
+    saveAuth();
+    closeAuthModal();
+    renderAll();
+    showToast("已登出帳號，目前為唯讀檢視模式");
+  }
+
   async function pushToServer(endpoint, payload) {
     saveLocal();
     if (!serverOnline) return;
     try {
+      const headers = { "Content-Type": "application/json" };
+      if (currentAuth?.email) {
+        headers["X-User-Email"] = currentAuth.email;
+      }
       const res = await fetch(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        headers,
+        body: JSON.stringify({ ...payload, actorEmail: currentAuth?.email || "" })
       });
+      if (res.status === 403) {
+        showToast("🔒 伺服器拒絕修改：帳號權限不符");
+        await syncFromServer();
+        return;
+      }
       if (res.ok) {
         const data = await res.json();
         if (data && data.state) {
@@ -498,6 +616,7 @@
   }
 
   function updateExerciseReps(userId, exId, newVal, sourceLabel = "") {
+    if (!requireEditPermission(userId)) return;
     const day = ensureDayRecord(selectedDate);
     const ex = state.exercises.find((e) => e.id === exId);
     if (!ex) return;
@@ -546,6 +665,7 @@
   }
 
   function setFullScore(userId, sourceLabel = "") {
+    if (!requireEditPermission(userId)) return;
     const day = ensureDayRecord(selectedDate);
     undoSnapshot = {
       date: selectedDate,
@@ -575,6 +695,7 @@
   }
 
   function resetUserToday(userId) {
+    if (!requireEditPermission(userId)) return;
     const day = ensureDayRecord(selectedDate);
     undoSnapshot = {
       date: selectedDate,
@@ -933,10 +1054,54 @@
     document.getElementById("btn-voice-toggle").title = on ? "語音加油：開啟" : "語音加油：靜音";
   }
 
+  function renderAuthUI() {
+    const btn = document.getElementById("btn-auth");
+    const txt = document.getElementById("auth-pill-text");
+    btn.classList.remove("logged-mingyi", "logged-weirong");
+
+    if (currentAuth) {
+      const uName = state.users[currentAuth.userId].name;
+      txt.textContent = `👤 ${uName}`;
+      btn.classList.add(currentAuth.userId === "mingyi" ? "logged-mingyi" : "logged-weirong");
+      btn.title = `已登入：${uName} (${currentAuth.email})，點擊管理帳號`;
+    } else {
+      txt.textContent = "🔑 登入";
+      btn.title = "登入你的 Email 帳號以修改紀錄";
+    }
+
+    const editable = canEditUser(activeUser);
+    const banner = document.getElementById("readonly-banner");
+    const bannerText = document.getElementById("readonly-banner-text");
+    const bannerBtn = document.getElementById("btn-readonly-action");
+    const listEl = document.getElementById("exercise-list");
+    const fullBtn = document.getElementById("btn-full-score");
+    const resetBtn = document.getElementById("btn-reset-today");
+
+    listEl.classList.toggle("is-locked", !editable);
+    fullBtn.disabled = !editable;
+    resetBtn.disabled = !editable;
+
+    if (editable) {
+      banner.classList.add("hidden");
+    } else {
+      banner.classList.remove("hidden");
+      const activeName = state.users[activeUser].name;
+      if (!currentAuth) {
+        bannerText.textContent = `🔒 唯讀模式：請先用「${activeName}」的 Email 登入才能修改格子`;
+        bannerBtn.textContent = "立即登入";
+      } else {
+        const myName = state.users[currentAuth.userId].name;
+        bannerText.textContent = `🔒 唯讀檢視中：目前登入「${myName}」，僅能查看${activeName}的進度`;
+        bannerBtn.textContent = `切回${myName}`;
+      }
+    }
+  }
+
   function renderAll(animateExId = null) {
     renderHeaderAndBanner();
     renderUserCards();
     renderExerciseGrid(animateExId);
+    renderAuthUI();
     renderHistory();
     renderPKTab();
     renderBotTab();
@@ -978,6 +1143,13 @@
 
     // 2. Full score: "做完了", "偉榮做完了", "滿分"
     if (/做完了|全部完成|一鍵滿分|滿分/.test(text)) {
+      if (!canEditUser(targetUser)) {
+        const hint = currentAuth
+          ? `你目前登入的是「${state.users[currentAuth.userId].name}」，只能修改自己的紀錄喔！`
+          : `請先點右上角「🔑 登入」並輸入「${uName}」的授權 Email 才能修改喔！`;
+        appendChatBubble("bot", `🔒 權限不足：${hint}`);
+        return;
+      }
       selectedDate = todayKey();
       activeUser = targetUser;
       setFullScore(targetUser, "小黃記錄");
@@ -987,6 +1159,13 @@
 
     // 3. Reset
     if (/歸零|重置|清空/.test(text)) {
+      if (!canEditUser(targetUser)) {
+        const hint = currentAuth
+          ? `你目前登入的是「${state.users[currentAuth.userId].name}」，只能歸零自己的紀錄喔！`
+          : `請先登入「${uName}」的授權 Email 才能操作喔！`;
+        appendChatBubble("bot", `🔒 權限不足：${hint}`);
+        return;
+      }
       selectedDate = todayKey();
       activeUser = targetUser;
       resetUserToday(targetUser);
@@ -1001,6 +1180,13 @@
     const numMatch = text.match(/([+-]?\s*\d+)/);
 
     if (matchedEx && numMatch) {
+      if (!canEditUser(targetUser)) {
+        const hint = currentAuth
+          ? `你目前登入的是「${state.users[currentAuth.userId].name}」，不能幫「${uName}」修改次數喔！`
+          : `請先登入「${uName}」的授權 Email 才能記錄喔！`;
+        appendChatBubble("bot", `🔒 權限不足：${hint}`);
+        return;
+      }
       const delta = parseInt(numMatch[1].replace(/\s+/g, ""), 10);
       selectedDate = todayKey();
       activeUser = targetUser;
@@ -1204,6 +1390,7 @@
     });
 
     document.getElementById("btn-reset-today").addEventListener("click", () => {
+      if (!requireEditPermission(activeUser)) return;
       const uName = state.users[activeUser].name;
       document.getElementById("confirm-title").textContent = `確認將「${uName}」歸零？`;
       document.getElementById("confirm-desc").textContent =
@@ -1250,6 +1437,26 @@
     });
     document.getElementById("btn-replay-voice").addEventListener("click", () => {
       if (lastSpokenText) speakCheer(lastSpokenText, lastCheerProfile);
+    });
+
+    // Auth modal & readonly banner action
+    document.getElementById("btn-auth").addEventListener("click", openAuthModal);
+    document.getElementById("btn-close-auth").addEventListener("click", closeAuthModal);
+    document.getElementById("auth-modal").addEventListener("click", (e) => {
+      if (e.target.id === "auth-modal") closeAuthModal();
+    });
+    document.getElementById("auth-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      loginWithEmail(document.getElementById("auth-email-input").value);
+    });
+    document.getElementById("btn-logout").addEventListener("click", logoutAccount);
+    document.getElementById("btn-readonly-action").addEventListener("click", () => {
+      if (!currentAuth) {
+        openAuthModal();
+      } else {
+        activeUser = currentAuth.userId;
+        renderAll();
+      }
     });
 
     // Header actions
@@ -1317,6 +1524,7 @@
   // =========================================================================
   async function init() {
     loadLocal();
+    loadAuth();
     bindEvents();
     appendChatBubble("bot", "哈囉！我是小黃 🤖\n直接跟我說「做完了」、「偉榮做完了」或「伏地挺身+10」，我就馬上幫你們更新格子！");
     renderAll();

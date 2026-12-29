@@ -29,6 +29,9 @@
       </div>
 
       <div class="header-actions">
+        <button id="btn-auth" class="auth-pill-btn" type="button" title="登入或切換帳號">
+          <span id="auth-pill-text">🔑 登入</span>
+        </button>
         <button id="btn-voice-toggle" class="icon-circle-btn" aria-label="語音加油開關" title="語音加油：開啟">
           <svg id="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -111,6 +114,12 @@
         <button id="btn-test-cheer" class="chip-btn" type="button" title="召喚 AI 加油夥伴">
           ✨ 召喚加油
         </button>
+      </div>
+
+      <!-- Permission / Read-Only Banner -->
+      <div id="readonly-banner" class="readonly-banner hidden">
+        <span id="readonly-banner-text">🔒 請先登入自己的 Email 帳號才能修改紀錄</span>
+        <button id="btn-readonly-action" class="readonly-action-btn" type="button">立即登入</button>
       </div>
 
       <!-- 5 Exercise Cards Container -->
@@ -329,6 +338,35 @@
       <div class="drawer-footer">
         <button id="btn-save-settings" class="btn-primary-yellow" type="button">儲存設定</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Account Login Modal -->
+  <div id="auth-modal" class="confirm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="auth-card">
+      <div class="auth-card-head">
+        <h3 id="auth-modal-title" class="confirm-title" style="margin:0">帳號權限登入</h3>
+        <button id="btn-close-auth" class="icon-circle-btn small" type="button" aria-label="關閉登入視窗">✕</button>
+      </div>
+      <p class="auth-desc">
+        為避免互相誤改，<strong>偉榮</strong>與<strong>明翊</strong>僅能以各自的授權 Email 登入後修改自己的運動格子；對方進度仍可隨時檢視。
+      </p>
+
+      <div id="auth-logged-in-box" class="auth-status-box hidden">
+        <div class="auth-status-line">
+          <span>目前已登入：</span>
+          <strong id="auth-current-name"></strong>
+        </div>
+        <div id="auth-current-email" class="auth-status-email"></div>
+        <button id="btn-logout" class="btn-secondary-outline" style="width:100%;height:40px;margin-top:10px" type="button">登出帳號</button>
+      </div>
+
+      <form id="auth-form" class="auth-form">
+        <label class="setting-label" for="auth-email-input">請輸入授權 Email</label>
+        <input id="auth-email-input" class="setting-input" type="email" placeholder="例如：denniswa@gmail.com" autocomplete="email" required />
+        <div id="auth-error" class="auth-error hidden"></div>
+        <button class="btn-primary-yellow" style="width:100%;height:44px;margin-top:4px" type="submit">驗證並登入</button>
+      </form>
     </div>
   </div>
 
