@@ -1,4 +1,4 @@
-const CACHE_NAME = "workout-grid-pwa-v2";
+const CACHE_NAME = "workout-grid-pwa-v3";
 const CORE_ASSETS = [
   "./",
   "./index.html",

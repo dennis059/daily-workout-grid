@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261229c" />
+  <link rel="stylesheet" href="./styles.css?v=20261229d" />
 </head>
 <body>
   <div class="app-shell">
@@ -154,70 +154,37 @@
       </section>
     </main>
 
-    <!-- TAB 2: PK Stats, Weekly/Monthly Completion Rate & Activity Feed -->
+    <!-- TAB 2: PK Stats, Compact Zone Curve Chart & Activity Feed -->
     <section id="tab-pk" class="tab-panel" aria-label="兩人對戰戰績與達成率">
-      <div class="pk-card">
-        <!-- Mode & Period Controls -->
+      <div class="pk-card compact-curve-card">
+        <!-- Single Compact Control Row -->
         <div class="rate-controls-top">
-          <div class="seg-group" role="tablist" aria-label="檢視模式">
-            <button id="rate-mode-compare" class="seg-btn active" data-rate-mode="compare" type="button">雙人比較</button>
-            <button id="rate-mode-personal" class="seg-btn" data-rate-mode="personal" type="button">個人曲線</button>
+          <div class="seg-group compact" role="tablist" aria-label="時間範圍">
+            <button id="rate-range-day" class="seg-btn active" data-rate-range="day" type="button">當日</button>
+            <button id="rate-range-week" class="seg-btn" data-rate-range="week" type="button">一週</button>
+            <button id="rate-range-month" class="seg-btn" data-rate-range="month" type="button">一個月</button>
           </div>
-          <div class="seg-group compact" role="tablist" aria-label="週月切換">
-            <button id="rate-range-week" class="seg-btn active" data-rate-range="week" type="button">週檢視</button>
-            <button id="rate-range-month" class="seg-btn" data-rate-range="month" type="button">月檢視</button>
-          </div>
-        </div>
-
-        <div class="rate-period-nav">
-          <button id="btn-rate-prev" class="date-nav-btn" type="button" aria-label="上一區間">‹</button>
-          <span id="rate-period-label" class="rate-period-label num-font">12/23 - 12/29</span>
-          <button id="btn-rate-next" class="date-nav-btn" type="button" aria-label="下一區間">›</button>
-        </div>
-
-        <!-- Smooth Curve Chart Header & Legend -->
-        <div class="curve-header-row">
-          <span id="rate-breakdown-title" class="curve-title">本週達成率趨勢</span>
-          <div id="curve-legend" class="curve-legend"></div>
-        </div>
-
-        <!-- Selected Point Tooltip Bar -->
-        <div id="curve-tooltip-bar" class="curve-tooltip-bar">
-          <span id="curve-tooltip-text" class="num-font">點擊曲線上任一天查看精準達成率</span>
-          <button id="btn-curve-jump" class="curve-jump-btn hidden" type="button">看當天格子 →</button>
-        </div>
-
-        <!-- Interactive SVG Smooth Spline Curve Chart -->
-        <div id="rate-curve-wrap" class="rate-curve-wrap"></div>
-
-        <!-- Summary Scoreboard (Dual Left/Right Cards or Personal KPI) -->
-        <div id="rate-summary-dual" class="dual-summary-cards">
-          <div class="dual-sum-card sum-a">
-            <div class="dual-sum-title"><span id="pk-name-a">明翊</span> · <span class="sum-period-word">本週平均</span></div>
-            <div class="dual-sum-pct num-font" id="pk-avg-a">0%</div>
-            <div class="dual-sum-sub" id="pk-wins-a">滿分 0 天 · 0 下</div>
-          </div>
-          <div class="dual-sum-card sum-b">
-            <div class="dual-sum-title"><span id="pk-name-b">偉榮</span> · <span class="sum-period-word">本週平均</span></div>
-            <div class="dual-sum-pct num-font" id="pk-avg-b">0%</div>
-            <div class="dual-sum-sub" id="pk-wins-b">滿分 0 天 · 0 下</div>
+          <div class="seg-group compact" role="tablist" aria-label="個人或雙人">
+            <button id="rate-mode-personal" class="seg-btn active" data-rate-mode="personal" type="button">個人</button>
+            <button id="rate-mode-compare" class="seg-btn" data-rate-mode="compare" type="button">雙人</button>
           </div>
         </div>
 
-        <div id="rate-summary-personal" class="personal-kpi-grid hidden">
-          <div class="kpi-box">
-            <div class="kpi-label" id="personal-kpi-user">偉榮平均達成率</div>
-            <div class="kpi-value num-font" id="personal-kpi-avg">0%</div>
-          </div>
-          <div class="kpi-box">
-            <div class="kpi-label">滿分天數</div>
-            <div class="kpi-value num-font" id="personal-kpi-full">0 天</div>
-          </div>
-          <div class="kpi-box">
-            <div class="kpi-label">累積總下數</div>
-            <div class="kpi-value num-font" id="personal-kpi-reps">0</div>
+        <!-- Inline Compact Status & Period Nav -->
+        <div class="zone-meta-row">
+          <span id="curve-tooltip-text" class="zone-meta-text num-font">偉榮 · 當日完成 0%</span>
+          <div class="zone-nav-inline">
+            <button id="btn-rate-prev" class="mini-nav-btn" type="button" aria-label="上一區間">‹</button>
+            <span id="rate-period-label" class="zone-period-text num-font">今日</span>
+            <button id="btn-rate-next" class="mini-nav-btn" type="button" aria-label="下一區間">›</button>
           </div>
         </div>
+
+        <!-- Compact Garmin/Health-style Zone Curve Chart -->
+        <div id="rate-curve-wrap" class="zone-curve-wrap"></div>
+
+        <!-- Bottom Legend (Zone dots or Dual legend) -->
+        <div id="curve-legend" class="zone-legend-row"></div>
       </div>
 
       <!-- Per-Exercise Head-to-Head Today -->
@@ -508,6 +475,6 @@
   <!-- Confetti Canvas -->
   <canvas id="confetti-canvas" class="confetti-canvas"></canvas>
 
-  <script src="./app.js?v=20261229c"></script>
+  <script src="./app.js?v=20261229d"></script>
 </body>
 </html>
