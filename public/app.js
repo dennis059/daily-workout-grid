@@ -6,11 +6,32 @@
   // =========================================================================
   const STORAGE_KEY = "daily_workout_grid_v2";
   const AUTH_STORAGE_KEY = "daily_workout_grid_auth_v1";
+  const GEMINI_KEY_STORAGE = "daily_workout_grid_gemini_key_v1";
   const AUTHORIZED_EMAILS = {
     "denniswa@gmail.com": "weirong",
     "denniswa@gamil.com": "weirong",
     "supper889988@gmail.com": "mingyi"
   };
+
+  const BROWSER_VOICE_PRESETS = [
+    { id: "random",     label: "隨機輪換（每次不同語調）", pitch: 1.18, rate: 1.0,  volume: 0.95 },
+    { id: "cheerful",   label: "元氣活潑女聲（預設）",     pitch: 1.24, rate: 1.06, volume: 1.0  },
+    { id: "gentle",     label: "甜美輕聲女聲",             pitch: 1.14, rate: 0.92, volume: 0.85 },
+    { id: "soft",       label: "溫柔耳語女聲",             pitch: 1.06, rate: 0.86, volume: 0.80 },
+    { id: "energetic",  label: "活力播報女聲",             pitch: 1.30, rate: 1.10, volume: 1.0  },
+    { id: "coach",      label: "沉穩教練男聲",             pitch: 0.82, rate: 0.98, volume: 1.0  }
+  ];
+
+  const GEMINI_VOICES = [
+    { id: "random",  label: "隨機輪換（每次不同 AI 聲線）", style: "warm, sweet and encouraging young female voice in Taiwanese Mandarin" },
+    { id: "Aoede",   label: "Aoede · 甜美柔和女聲",         style: "sweet, soft and gentle female voice in Taiwanese Mandarin" },
+    { id: "Kore",    label: "Kore · 溫柔知性女聲",          style: "warm, calm and encouraging female voice in Taiwanese Mandarin" },
+    { id: "Leda",    label: "Leda · 輕快活潑女聲",          style: "cheerful, cute and bright young female voice in Taiwanese Mandarin" },
+    { id: "Zephyr",  label: "Zephyr · 明亮元氣女聲",        style: "energetic, upbeat and smiling female voice in Taiwanese Mandarin" },
+    { id: "Autonoe", label: "Autonoe · 溫暖親切女聲",       style: "friendly, affectionate and soft-spoken female voice in Taiwanese Mandarin" },
+    { id: "Puck",    label: "Puck · 陽光活力男聲",          style: "upbeat, energetic and motivating male coach voice in Taiwanese Mandarin" },
+    { id: "Fenrir",  label: "Fenrir · 沉穩教練男聲",        style: "deep, steady and motivating fitness coach voice in Taiwanese Mandarin" }
+  ];
   const DEFAULT_EXERCISES = [
     { id: "pushup",   name: "伏地挺身",   target: 50,  color: "#34D399", minus: 5,  plus1: 5,  plus2: 10, aliases: ["伏地挺身", "伏地", "pushup", "俯臥撐"] },
     { id: "pullup",   name: "單槓",       target: 20,  color: "#22D3EE", minus: 2,  plus1: 2,  plus2: 4,  aliases: ["單槓", "引體", "引體向上", "pullup"] },
@@ -135,6 +156,8 @@
       settings: {
         cheerMode: "every", // "every" | "milestone" | "off"
         voiceEnabled: true,
+        ttsEngine: "browser", // "browser" | "gemini-3.8-flash-tts" | "gemini-3.8-pro-tts"
+        voiceModel: "random",
         sfxEnabled: true,
         reminderEnabled: false
       }
@@ -154,6 +177,19 @@
   let toastTimer = null;
   let reminderTimer = null;
   let audioCtx = null;
+  let currentAudioEl = null;
+
+  function getSavedGeminiKey() {
+    try { return localStorage.getItem(GEMINI_KEY_STORAGE) || ""; } catch (_) { return ""; }
+  }
+
+  function saveGeminiKey(key) {
+    try {
+      const trimmed = String(key || "").trim();
+      if (trimmed) localStorage.setItem(GEMINI_KEY_STORAGE, trimmed);
+      else localStorage.removeItem(GEMINI_KEY_STORAGE);
+    } catch (_) {}
+  }
 
   // =========================================================================
   // State Utilities
@@ -422,10 +458,14 @@
     } catch (_) {}
   }
 
-  function pickSweetFemaleVoice() {
-    if (!("speechSynthesis" in window)) return null;
+  function getChineseSystemVoices() {
+    if (!("speechSynthesis" in window)) return [];
     const voices = window.speechSynthesis.getVoices() || [];
-    const zhVoices = voices.filter((v) => /zh|tw|hk|cmn/i.test(v.lang));
+    return voices.filter((v) => /zh|tw|hk|cmn/i.test(v.lang));
+  }
+
+  function pickSweetFemaleVoice() {
+    const zhVoices = getChineseSystemVoices();
     const preferred = zhVoices.filter((v) =>
       /hsiao|mei|yaoyao|xiaoxiao|xiaoyi|ting|sinji|female|女/i.test(v.name)
     );
@@ -434,21 +474,134 @@
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
+  function stopAllSpeech() {
+    if ("speechSynthesis" in window) {
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+    }
+    if (currentAudioEl) {
+      try {
+        currentAudioEl.pause();
+        currentAudioEl.currentTime = 0;
+      } catch (_) {}
+      currentAudioEl = null;
+    }
+  }
+
+  function speakBrowserTTS(text, profile, overrideModel = null) {
+    if (!("speechSynthesis" in window)) return;
+    try {
+      stopAllSpeech();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "zh-TW";
+
+      const selectedModel = overrideModel || state.settings.voiceModel || "random";
+      if (selectedModel.startsWith("sys:")) {
+        const voiceName = selectedModel.slice(4);
+        const match = getChineseSystemVoices().find((v) => v.name === voiceName);
+        if (match) u.voice = match;
+        u.pitch = 1.05;
+        u.rate = 1.0;
+        u.volume = 1.0;
+      } else if (selectedModel !== "random") {
+        const preset = BROWSER_VOICE_PRESETS.find((p) => p.id === selectedModel);
+        const voice = pickSweetFemaleVoice();
+        if (voice) u.voice = voice;
+        u.pitch = preset ? preset.pitch : profile.pitch;
+        u.rate = preset ? preset.rate : profile.rate;
+        u.volume = preset ? preset.volume : profile.volume;
+      } else {
+        const voice = pickSweetFemaleVoice();
+        if (voice) u.voice = voice;
+        u.pitch = profile.pitch;
+        u.rate = profile.rate;
+        u.volume = profile.volume;
+      }
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+
+  async function speakGeminiTTS(text, profile, engineOverride = null, modelOverride = null, keyOverride = null) {
+    const apiKey = (keyOverride !== null ? keyOverride : getSavedGeminiKey()).trim();
+    if (!apiKey) {
+      speakBrowserTTS(text, profile);
+      return false;
+    }
+
+    const engine = engineOverride || state.settings.ttsEngine || "gemini-3.8-flash-tts";
+    let voiceId = modelOverride || state.settings.voiceModel || "random";
+    let voiceMeta = GEMINI_VOICES.find((v) => v.id === voiceId);
+    if (!voiceMeta || voiceId === "random") {
+      const pool = GEMINI_VOICES.filter((v) => v.id !== "random" && v.id !== "Puck" && v.id !== "Fenrir");
+      voiceMeta = pool[Math.floor(Math.random() * pool.length)] || GEMINI_VOICES[1];
+      voiceId = voiceMeta.id;
+    }
+
+    try {
+      stopAllSpeech();
+      const res = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify({
+          model: engine,
+          input: [{
+            type: "user_input",
+            content: [{
+              type: "text",
+              text,
+              annotations: [{
+                type: "speech_metadata",
+                style: voiceMeta.style
+              }]
+            }]
+          }],
+          response_format: { type: "audio" },
+          generation_config: {
+            speech_config: [{ voice: voiceId }]
+          }
+        })
+      });
+
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      // Extract base64 WAV audio from REST response steps[].content[]
+      let audioB64 = data?.output_audio?.data || null;
+      if (!audioB64 && Array.isArray(data?.steps)) {
+        for (const step of data.steps) {
+          for (const item of step.content || []) {
+            if (item.type === "audio" && item.data) {
+              audioB64 = item.data;
+            }
+          }
+        }
+      }
+      if (!audioB64) throw new Error("No audio data returned");
+
+      const audio = new Audio(`data:audio/wav;base64,${audioB64}`);
+      currentAudioEl = audio;
+      await audio.play();
+      return true;
+    } catch (err) {
+      console.warn("Gemini TTS fallback to browser TTS:", err);
+      speakBrowserTTS(text, profile);
+      return false;
+    }
+  }
+
   function speakCheer(text, profile) {
     lastSpokenText = text;
     lastCheerProfile = profile;
-    if (!state.settings.voiceEnabled || !("speechSynthesis" in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = "zh-TW";
-      const voice = pickSweetFemaleVoice();
-      if (voice) u.voice = voice;
-      u.pitch = profile.pitch;
-      u.rate = profile.rate;
-      u.volume = profile.volume;
-      window.speechSynthesis.speak(u);
-    } catch (_) {}
+    if (!state.settings.voiceEnabled) return;
+
+    const engine = state.settings.ttsEngine || "browser";
+    if (engine.startsWith("gemini-")) {
+      speakGeminiTTS(text, profile);
+    } else {
+      speakBrowserTTS(text, profile);
+    }
   }
 
   function pickNextCheerleader() {
@@ -529,9 +682,7 @@
 
   function closeCheerModal() {
     document.getElementById("cheer-modal").classList.add("hidden");
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
+    stopAllSpeech();
   }
 
   // =========================================================================
@@ -1236,10 +1387,42 @@
   // =========================================================================
   // Settings Drawer
   // =========================================================================
+  function renderVoiceModelOptions(engine, selectedVal) {
+    const select = document.getElementById("setting-voice-model");
+    const keyGroup = document.getElementById("gemini-key-group");
+    const isGemini = String(engine || "browser").startsWith("gemini-");
+    keyGroup.classList.toggle("hidden", !isGemini);
+
+    if (isGemini) {
+      select.innerHTML = GEMINI_VOICES.map((v) =>
+        `<option value="${v.id}">${v.label}</option>`
+      ).join("");
+      const valid = GEMINI_VOICES.some((v) => v.id === selectedVal);
+      select.value = valid ? selectedVal : "random";
+    } else {
+      const sysVoices = getChineseSystemVoices();
+      const presetOpts = BROWSER_VOICE_PRESETS.map((p) =>
+        `<option value="${p.id}">${p.label}</option>`
+      ).join("");
+      const sysOpts = sysVoices.length
+        ? `<optgroup label="裝置內建中文語音">${sysVoices.map((v) => `<option value="sys:${v.name}">${v.name} (${v.lang})</option>`).join("")}</optgroup>`
+        : "";
+      select.innerHTML = presetOpts + sysOpts;
+      const exists = Array.from(select.options).some((o) => o.value === selectedVal);
+      select.value = exists ? selectedVal : "random";
+    }
+  }
+
   function openSettings() {
     document.getElementById("setting-cheer-mode").value = state.settings.cheerMode;
     document.getElementById("setting-voice-enabled").checked = !!state.settings.voiceEnabled;
     document.getElementById("setting-sfx-enabled").checked = !!state.settings.sfxEnabled;
+
+    const engine = state.settings.ttsEngine || "browser";
+    document.getElementById("setting-tts-engine").value = engine;
+    renderVoiceModelOptions(engine, state.settings.voiceModel || "random");
+    document.getElementById("setting-gemini-key").value = getSavedGeminiKey();
+
     document.getElementById("input-name-a").value = state.users.mingyi.name;
     document.getElementById("input-name-b").value = state.users.weirong.name;
 
@@ -1266,7 +1449,10 @@
   function saveSettings() {
     state.settings.cheerMode = document.getElementById("setting-cheer-mode").value;
     state.settings.voiceEnabled = document.getElementById("setting-voice-enabled").checked;
+    state.settings.ttsEngine = document.getElementById("setting-tts-engine").value;
+    state.settings.voiceModel = document.getElementById("setting-voice-model").value;
     state.settings.sfxEnabled = document.getElementById("setting-sfx-enabled").checked;
+    saveGeminiKey(document.getElementById("setting-gemini-key").value);
 
     const na = document.getElementById("input-name-a").value.trim();
     const nb = document.getElementById("input-name-b").value.trim();
@@ -1488,6 +1674,27 @@
       }
     });
     document.getElementById("settings-targets-list").addEventListener("input", updateSettingsTargetSum);
+    document.getElementById("setting-tts-engine").addEventListener("change", (e) => {
+      renderVoiceModelOptions(e.target.value, "random");
+    });
+    document.getElementById("btn-test-voice").addEventListener("click", async () => {
+      const engine = document.getElementById("setting-tts-engine").value;
+      const model = document.getElementById("setting-voice-model").value;
+      const key = document.getElementById("setting-gemini-key").value.trim();
+      const sampleText = `哈囉！這是目前的朗讀語音模型試聽，今天也要一起達成滿分目標喔！`;
+      if (engine.startsWith("gemini-")) {
+        if (!key) {
+          showToast("請先貼上 Google Gemini API Key，或切換成「本機瀏覽器語音」試聽");
+          return;
+        }
+        showToast("🎙️ 正在生成 Gemini AI 語音試聽…");
+        const ok = await speakGeminiTTS(sampleText, CHEERLEADERS[0], engine, model, key);
+        if (!ok) showToast("⚠️ Gemini 語音呼叫失敗（請檢查金鑰），已自動改用本機語音");
+      } else {
+        speakBrowserTTS(sampleText, CHEERLEADERS[0], model);
+        showToast("🔊 正在播放本機語音試聽");
+      }
+    });
     document.getElementById("btn-save-settings").addEventListener("click", saveSettings);
     document.getElementById("btn-seed-demo").addEventListener("click", seedDemoHistory);
     document.getElementById("btn-export-data").addEventListener("click", exportBackup);

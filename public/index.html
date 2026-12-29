@@ -289,13 +289,37 @@
 
         <div class="setting-row">
           <div>
-            <div class="setting-label">甜美女生語音朗讀</div>
-            <div class="setting-sub">每次隨機切換開心 / 輕聲語調</div>
+            <div class="setting-label">朗讀</div>
+            <div class="setting-sub">打卡與加油時自動語音朗讀</div>
           </div>
           <label class="toggle-switch">
             <input type="checkbox" id="setting-voice-enabled" checked />
             <span class="toggle-slider"></span>
           </label>
+        </div>
+
+        <div class="voice-model-panel">
+          <div class="setting-group">
+            <label class="setting-label" for="setting-tts-engine">語音引擎</label>
+            <select id="setting-tts-engine" class="setting-select">
+              <option value="browser">本機瀏覽器語音（免 API Key）</option>
+              <option value="gemini-3.8-flash-tts">Gemini 3.8 Flash TTS（AI 真人語音 · 快速）</option>
+              <option value="gemini-3.8-pro-tts">Gemini 3.8 Pro TTS（AI 真人語音 · 高品質）</option>
+            </select>
+          </div>
+
+          <div class="setting-group">
+            <label class="setting-label" for="setting-voice-model">語音模型 / 聲線</label>
+            <select id="setting-voice-model" class="setting-select"></select>
+          </div>
+
+          <div id="gemini-key-group" class="setting-group hidden">
+            <label class="setting-label" for="setting-gemini-key">Google Gemini API Key</label>
+            <input id="setting-gemini-key" class="setting-input" type="password" placeholder="貼上你的 AIza... 金鑰（僅存於本機瀏覽器）" autocomplete="off" />
+            <div class="setting-sub">🔒 金鑰僅保存在你的瀏覽器本機儲存空間，不會上傳到 GitHub；未填或連線失敗時會自動改用本機語音。</div>
+          </div>
+
+          <button id="btn-test-voice" class="btn-secondary-outline voice-test-btn" type="button">🔊 試聽目前語音模型</button>
         </div>
 
         <div class="setting-row">

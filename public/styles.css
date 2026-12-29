@@ -1511,6 +1511,22 @@ body {
 .setting-sub {
   font-size: 12px;
   color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.voice-model-panel {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.voice-test-btn {
+  height: 38px !important;
+  font-size: 13px !important;
 }
 
 .setting-select,
