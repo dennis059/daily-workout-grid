@@ -1,0 +1,10 @@
+{
+  "name": "daily-workout-grid",
+  "version": "2.0.0",
+  "description": "每日運動滿分格 · 明翊 × 偉榮互相督促（LINE Mini App / Cloudflare Workers）",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "deploy": "wrangler deploy"
+  }
+}

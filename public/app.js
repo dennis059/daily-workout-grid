@@ -1,0 +1,1340 @@
+(() => {
+  "use strict";
+
+  // =========================================================================
+  // Constants & Defaults
+  // =========================================================================
+  const STORAGE_KEY = "daily_workout_grid_v2";
+  const DEFAULT_EXERCISES = [
+    { id: "pushup",   name: "伏地挺身",   target: 50,  color: "#34D399", minus: 5,  plus1: 5,  plus2: 10, aliases: ["伏地挺身", "伏地", "pushup", "俯臥撐"] },
+    { id: "pullup",   name: "單槓",       target: 20,  color: "#22D3EE", minus: 2,  plus1: 2,  plus2: 4,  aliases: ["單槓", "引體", "引體向上", "pullup"] },
+    { id: "jacks",    name: "慢速開合跳", target: 100, color: "#FFD41F", minus: 10, plus1: 20, plus2: 30, aliases: ["慢速開合跳", "開合跳", "jacks"] },
+    { id: "situps",   name: "仰臥起坐",   target: 100, color: "#FF77B7", minus: 10, plus1: 20, plus2: 30, aliases: ["仰臥起坐", "仰臥", "腹肌", "situps"] },
+    { id: "dumbbell", name: "啞鈴高舉",   target: 50,  color: "#B49BFF", minus: 5,  plus1: 5,  plus2: 10, aliases: ["啞鈴高舉", "啞鈴", "高舉", "dumbbell"] }
+  ];
+
+  const CHEERLEADERS = [
+    {
+      id: 1,
+      name: "小晴",
+      img: "./assets/cheer/cheer-1.jpg",
+      voiceLabel: "🎙️ 開心元氣語調",
+      pitch: 1.22,
+      rate: 1.06,
+      volume: 1.0,
+      style: "cheerful"
+    },
+    {
+      id: 2,
+      name: "芸希",
+      img: "./assets/cheer/cheer-2.jpg",
+      voiceLabel: "🎙️ 甜美輕聲語調",
+      pitch: 1.14,
+      rate: 0.92,
+      volume: 0.85,
+      style: "gentle"
+    },
+    {
+      id: 3,
+      name: "語彤",
+      img: "./assets/cheer/cheer-3.jpg",
+      voiceLabel: "🎙️ 活潑甜美語調",
+      pitch: 1.28,
+      rate: 1.08,
+      volume: 1.0,
+      style: "energetic"
+    },
+    {
+      id: 4,
+      name: "知夏",
+      img: "./assets/cheer/cheer-4.jpg",
+      voiceLabel: "🎙️ 溫柔耳語語調",
+      pitch: 1.08,
+      rate: 0.88,
+      volume: 0.82,
+      style: "soft"
+    }
+  ];
+
+  const DOW_ZH = ["日", "一", "二", "三", "四", "五", "六"];
+
+  // =========================================================================
+  // Date Helpers
+  // =========================================================================
+  function formatDateKey(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function parseDateKey(key) {
+    const [y, m, d] = key.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function addDays(key, delta) {
+    const d = parseDateKey(key);
+    d.setDate(d.getDate() + delta);
+    return formatDateKey(d);
+  }
+
+  function todayKey() {
+    return formatDateKey(new Date());
+  }
+
+  function formatDisplayDate(key) {
+    const d = parseDateKey(key);
+    return `${d.getMonth() + 1}月${d.getDate()}日 (${DOW_ZH[d.getDay()]})`;
+  }
+
+  function nowTimeLabel() {
+    const n = new Date();
+    return `${String(n.getHours()).padStart(2, "0")}:${String(n.getMinutes()).padStart(2, "0")}`;
+  }
+
+  // =========================================================================
+  // Default State & Persistence
+  // =========================================================================
+  function createEmptyDay() {
+    const empty = {};
+    DEFAULT_EXERCISES.forEach((e) => { empty[e.id] = 0; });
+    return {
+      mingyi: { ...empty },
+      weirong: { ...empty }
+    };
+  }
+
+  function createInitialState() {
+    const today = todayKey();
+    const day = createEmptyDay();
+    // Match the initial screenshot feel: 明翊 18 下, 偉榮 10 下
+    day.mingyi.pushup = 10;
+    day.mingyi.pullup = 8;
+    day.weirong.pushup = 10;
+
+    return {
+      users: {
+        mingyi: { id: "mingyi", name: "明翊" },
+        weirong: { id: "weirong", name: "偉榮" }
+      },
+      exercises: DEFAULT_EXERCISES.map((e) => ({ ...e })),
+      records: {
+        [today]: day
+      },
+      activities: [
+        { id: "init-2", date: today, time: nowTimeLabel(), userId: "weirong", text: "偉榮 伏地挺身 +10（10/50）" },
+        { id: "init-1", date: today, time: nowTimeLabel(), userId: "mingyi", text: "明翊 完成 伏地挺身 10 下、單槓 8 下" }
+      ],
+      settings: {
+        cheerMode: "every", // "every" | "milestone" | "off"
+        voiceEnabled: true,
+        sfxEnabled: true,
+        reminderEnabled: false
+      }
+    };
+  }
+
+  let state = createInitialState();
+  let activeUser = "weirong";
+  let selectedDate = todayKey();
+  let activeTab = "grid";
+  let serverOnline = false;
+  let lastCheerId = null;
+  let lastSpokenText = "";
+  let lastCheerProfile = CHEERLEADERS[0];
+  let undoSnapshot = null;
+  let toastTimer = null;
+  let reminderTimer = null;
+  let audioCtx = null;
+
+  // =========================================================================
+  // State Utilities
+  // =========================================================================
+  function getTotalTarget() {
+    return state.exercises.reduce((sum, ex) => sum + Number(ex.target || 0), 0);
+  }
+
+  function ensureDayRecord(dateKey) {
+    if (!state.records[dateKey]) {
+      state.records[dateKey] = createEmptyDay();
+    }
+    ["mingyi", "weirong"].forEach((uid) => {
+      if (!state.records[dateKey][uid]) state.records[dateKey][uid] = {};
+      state.exercises.forEach((ex) => {
+        if (typeof state.records[dateKey][uid][ex.id] !== "number") {
+          state.records[dateKey][uid][ex.id] = 0;
+        }
+      });
+    });
+    return state.records[dateKey];
+  }
+
+  function getUserDayTotal(userId, dateKey) {
+    const day = state.records[dateKey];
+    if (!day || !day[userId]) return 0;
+    return state.exercises.reduce((sum, ex) => sum + Math.min(ex.target, Number(day[userId][ex.id] || 0)), 0);
+  }
+
+  function getUserPct(userId, dateKey) {
+    const totalTarget = getTotalTarget();
+    if (!totalTarget) return 0;
+    return Math.min(100, Math.round((getUserDayTotal(userId, dateKey) / totalTarget) * 100));
+  }
+
+  function saveLocal() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (_) {}
+  }
+
+  function loadLocal() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.records && parsed.users) {
+        state = mergeState(parsed);
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function mergeState(incoming) {
+    const base = createInitialState();
+    return {
+      users: {
+        mingyi: { id: "mingyi", name: incoming.users?.mingyi?.name || "明翊" },
+        weirong: { id: "weirong", name: incoming.users?.weirong?.name || "偉榮" }
+      },
+      exercises: Array.isArray(incoming.exercises) && incoming.exercises.length === 5
+        ? incoming.exercises.map((ex, i) => ({ ...DEFAULT_EXERCISES[i], ...ex }))
+        : base.exercises,
+      records: incoming.records || base.records,
+      activities: Array.isArray(incoming.activities) ? incoming.activities : [],
+      settings: { ...base.settings, ...(incoming.settings || {}) }
+    };
+  }
+
+  async function syncFromServer() {
+    try {
+      const res = await fetch("/api/state", { cache: "no-store" });
+      if (!res.ok) throw new Error("offline");
+      const data = await res.json();
+      if (data && data.state) {
+        state = mergeState(data.state);
+        saveLocal();
+        setSyncStatus(true, "即時雲端同步中");
+        renderAll();
+        return true;
+      }
+    } catch (_) {
+      setSyncStatus(false, "與你分享 · 本機儲存");
+    }
+    return false;
+  }
+
+  async function pushToServer(endpoint, payload) {
+    saveLocal();
+    if (!serverOnline) return;
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.state) {
+          state = mergeState(data.state);
+          saveLocal();
+        }
+        setSyncStatus(true, "已同步 · 與你分享");
+      }
+    } catch (_) {
+      setSyncStatus(false, "與你分享 · 本機儲存");
+    }
+  }
+
+  function setSyncStatus(online, text) {
+    serverOnline = online;
+    const dot = document.getElementById("sync-dot");
+    const label = document.getElementById("sync-status-text");
+    if (dot) {
+      dot.classList.toggle("online", online);
+      dot.classList.toggle("local", !online);
+    }
+    if (label) label.textContent = text;
+  }
+
+  // =========================================================================
+  // Audio SFX & Sweet Female Voice Synthesis
+  // =========================================================================
+  function playChime(type = "tap") {
+    if (!state.settings.sfxEnabled) return;
+    try {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+
+      const notes = type === "full"
+        ? [523.25, 659.25, 783.99, 1046.5]
+        : type === "done"
+          ? [587.33, 880]
+          : [660];
+
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.11, now + idx * 0.08 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.24);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.08);
+        osc.stop(now + idx * 0.08 + 0.26);
+      });
+    } catch (_) {}
+  }
+
+  function pickSweetFemaleVoice() {
+    if (!("speechSynthesis" in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const zhVoices = voices.filter((v) => /zh|tw|hk|cmn/i.test(v.lang));
+    const preferred = zhVoices.filter((v) =>
+      /hsiao|mei|yaoyao|xiaoxiao|xiaoyi|ting|sinji|female|女/i.test(v.name)
+    );
+    const pool = preferred.length ? preferred : zhVoices;
+    if (!pool.length) return null;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function speakCheer(text, profile) {
+    lastSpokenText = text;
+    lastCheerProfile = profile;
+    if (!state.settings.voiceEnabled || !("speechSynthesis" in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "zh-TW";
+      const voice = pickSweetFemaleVoice();
+      if (voice) u.voice = voice;
+      u.pitch = profile.pitch;
+      u.rate = profile.rate;
+      u.volume = profile.volume;
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+
+  function pickNextCheerleader() {
+    const candidates = CHEERLEADERS.filter((c) => c.id !== lastCheerId);
+    const chosen = candidates[Math.floor(Math.random() * candidates.length)] || CHEERLEADERS[0];
+    lastCheerId = chosen.id;
+    return chosen;
+  }
+
+  function buildCheerMessage(userId, exName, delta, isExDone, isAllDone) {
+    const uName = state.users[userId].name;
+    const otherId = userId === "mingyi" ? "weirong" : "mingyi";
+    const otherName = state.users[otherId].name;
+    const myTotal = getUserDayTotal(userId, selectedDate);
+    const otherTotal = getUserDayTotal(otherId, selectedDate);
+    const totalTarget = getTotalTarget();
+    const rem = Math.max(0, totalTarget - myTotal);
+
+    if (isAllDone) {
+      const lines = [
+        `${uName}太棒了！今日 ${totalTarget} 下全部滿分達成，你好自律喔，給你一個大大的擁抱！`,
+        `哇～${uName}今天直接滿分過關！流汗的你最有魅力了，明天也要繼續保持喔！`
+      ];
+      return lines[Math.floor(Math.random() * lines.length)];
+    }
+
+    if (isExDone) {
+      return `${uName}好厲害！「${exName}」全部完成了耶！今天已經累積 ${myTotal} 下，離滿分只剩 ${rem} 下囉，加油！`;
+    }
+
+    if (myTotal > otherTotal && myTotal - delta <= otherTotal) {
+      return `耶！${uName}剛剛${exName}加了 ${delta} 下，成功反超${otherName}了！保持這個氣勢衝向滿分吧！`;
+    }
+
+    const lines = [
+      `${uName}辛苦囉～剛剛${exName}又多做了 ${delta} 下，每一格亮起來都超有成就感的，我陪你一起加油！`,
+      `做得好棒喔 ${uName}！已經累積 ${myTotal} 下了，慢慢來沒關係，我一直在旁邊幫你打氣喔！`,
+      `${uName}超棒的！${exName}再接再厲，還差 ${rem} 下就滿分囉，你一定可以的！`,
+      `輕聲跟你說一聲：${uName}今天真的很努力呢，${exName}加 ${delta} 下，繼續加油喔！`
+    ];
+    return lines[Math.floor(Math.random() * lines.length)];
+  }
+
+  function showCheerModal({ userId, exName = "運動", delta = 0, isExDone = false, isAllDone = false, force = false }) {
+    const mode = state.settings.cheerMode;
+    if (!force) {
+      if (mode === "off") return;
+      if (mode === "milestone" && !isExDone && !isAllDone) return;
+    }
+
+    const profile = pickNextCheerleader();
+    const message = buildCheerMessage(userId, exName, delta, isExDone, isAllDone);
+    const modal = document.getElementById("cheer-modal");
+    const img = document.getElementById("cheer-img");
+
+    img.src = profile.img;
+    img.onerror = () => {
+      // Graceful fallback SVG avatar if image hasn't loaded
+      img.src = `data:image/svg+xml;utf8,${encodeURIComponent(
+        `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='#1e2948'/><stop offset='100%' stop-color='#0f1526'/></linearGradient></defs><rect width='300' height='300' fill='url(#g)'/><text x='150' y='165' text-anchor='middle' font-size='84'>✨</text></svg>`
+      )}`;
+    };
+
+    document.getElementById("cheer-name").textContent = `${profile.name} · AI 加油夥伴`;
+    document.getElementById("cheer-voice-tag").textContent = profile.voiceLabel;
+    document.getElementById("cheer-milestone").textContent = isAllDone
+      ? "🏆 今日滿分！"
+      : isExDone
+        ? `🎉 ${exName}達標`
+        : delta > 0
+          ? `${exName} +${delta}`
+          : "💖 隨時打氣";
+    document.getElementById("cheer-message").textContent = message;
+
+    modal.classList.remove("hidden");
+    speakCheer(message, profile);
+  }
+
+  function closeCheerModal() {
+    document.getElementById("cheer-modal").classList.add("hidden");
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  }
+
+  // =========================================================================
+  // Confetti Celebration
+  // =========================================================================
+  function launchConfetti() {
+    const canvas = document.getElementById("confetti-canvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const colors = ["#34D399", "#22D3EE", "#FFD41F", "#FF77B7", "#B49BFF", "#FFFFFF"];
+    const pieces = Array.from({ length: 85 }, () => ({
+      x: Math.random() * canvas.width,
+      y: -20 - Math.random() * 140,
+      w: 6 + Math.random() * 6,
+      h: 4 + Math.random() * 5,
+      vx: (Math.random() - 0.5) * 4,
+      vy: 3 + Math.random() * 5,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.25,
+      color: colors[Math.floor(Math.random() * colors.length)]
+    }));
+
+    let frame = 0;
+    function tick() {
+      frame++;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      pieces.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vrot;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      });
+      if (frame < 110) {
+        requestAnimationFrame(tick);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // =========================================================================
+  // Toast & Undo
+  // =========================================================================
+  function showToast(text, allowUndo = false) {
+    const toast = document.getElementById("toast");
+    const toastText = document.getElementById("toast-text");
+    const undoBtn = document.getElementById("toast-undo");
+    toastText.textContent = text;
+    undoBtn.classList.toggle("hidden", !allowUndo);
+    toast.classList.remove("hidden");
+
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toast.classList.add("hidden");
+      undoSnapshot = null;
+    }, allowUndo ? 5500 : 2600);
+  }
+
+  // =========================================================================
+  // Core Workout Mutations
+  // =========================================================================
+  function addActivity(userId, text) {
+    state.activities.unshift({
+      id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      date: selectedDate,
+      time: nowTimeLabel(),
+      userId,
+      text
+    });
+    if (state.activities.length > 60) {
+      state.activities = state.activities.slice(0, 60);
+    }
+  }
+
+  function updateExerciseReps(userId, exId, newVal, sourceLabel = "") {
+    const day = ensureDayRecord(selectedDate);
+    const ex = state.exercises.find((e) => e.id === exId);
+    if (!ex) return;
+
+    const prev = day[userId][exId] || 0;
+    const clamped = Math.max(0, Math.min(ex.target, Math.round(newVal)));
+    const delta = clamped - prev;
+    if (delta === 0) return;
+
+    const prevTotal = getUserDayTotal(userId, selectedDate);
+    day[userId][exId] = clamped;
+    const newTotal = getUserDayTotal(userId, selectedDate);
+    const totalTarget = getTotalTarget();
+
+    const isExDone = prev < ex.target && clamped >= ex.target;
+    const isAllDone = prevTotal < totalTarget && newTotal >= totalTarget;
+
+    const sign = delta > 0 ? `+${delta}` : `${delta}`;
+    const uName = state.users[userId].name;
+    addActivity(userId, `${uName} ${ex.name} ${sign}（${clamped}/${ex.target}）${sourceLabel ? ` · ${sourceLabel}` : ""}`);
+
+    renderAll(exId);
+    pushToServer("/api/record", {
+      date: selectedDate,
+      userId,
+      exerciseId: exId,
+      value: clamped,
+      activityText: state.activities[0].text
+    });
+
+    if (delta > 0) {
+      if (isAllDone) {
+        playChime("full");
+        launchConfetti();
+        showCheerModal({ userId, exName: ex.name, delta, isExDone, isAllDone });
+      } else if (isExDone) {
+        playChime("done");
+        showCheerModal({ userId, exName: ex.name, delta, isExDone, isAllDone });
+      } else {
+        playChime("tap");
+        showCheerModal({ userId, exName: ex.name, delta, isExDone: false, isAllDone: false });
+      }
+    } else {
+      playChime("tap");
+    }
+  }
+
+  function setFullScore(userId, sourceLabel = "") {
+    const day = ensureDayRecord(selectedDate);
+    undoSnapshot = {
+      date: selectedDate,
+      userId,
+      prevRecord: { ...day[userId] }
+    };
+
+    state.exercises.forEach((ex) => {
+      day[userId][ex.id] = ex.target;
+    });
+
+    const uName = state.users[userId].name;
+    const totalTarget = getTotalTarget();
+    addActivity(userId, `${uName} 全部做完！一鍵滿分（${totalTarget}/${totalTarget}）${sourceLabel ? ` · ${sourceLabel}` : ""}`);
+
+    renderAll();
+    playChime("full");
+    launchConfetti();
+    showToast(`🎉 ${uName}今日已滿分！`, true);
+    showCheerModal({ userId, exName: "全部項目", delta: totalTarget, isExDone: true, isAllDone: true });
+
+    pushToServer("/api/full-score", {
+      date: selectedDate,
+      userId,
+      activityText: state.activities[0].text
+    });
+  }
+
+  function resetUserToday(userId) {
+    const day = ensureDayRecord(selectedDate);
+    undoSnapshot = {
+      date: selectedDate,
+      userId,
+      prevRecord: { ...day[userId] }
+    };
+
+    state.exercises.forEach((ex) => {
+      day[userId][ex.id] = 0;
+    });
+
+    const uName = state.users[userId].name;
+    addActivity(userId, `${uName} 已將 ${formatDisplayDate(selectedDate)} 進度歸零`);
+
+    renderAll();
+    showToast(`已將 ${uName} 進度歸零`, true);
+
+    pushToServer("/api/reset", {
+      date: selectedDate,
+      userId,
+      activityText: state.activities[0].text
+    });
+  }
+
+  function restoreUndo() {
+    if (!undoSnapshot) return;
+    const { date, userId, prevRecord } = undoSnapshot;
+    const day = ensureDayRecord(date);
+    day[userId] = { ...prevRecord };
+    undoSnapshot = null;
+    document.getElementById("toast").classList.add("hidden");
+    renderAll();
+    showToast("已復原剛才的操作");
+    pushToServer("/api/sync-state", { state });
+  }
+
+  // =========================================================================
+  // Rendering
+  // =========================================================================
+  function renderHeaderAndBanner() {
+    const nameA = state.users.mingyi.name;
+    const nameB = state.users.weirong.name;
+    const totalA = getUserDayTotal("mingyi", selectedDate);
+    const totalB = getUserDayTotal("weirong", selectedDate);
+    const totalTarget = getTotalTarget();
+
+    document.getElementById("date-label").textContent =
+      `${formatDisplayDate(selectedDate)} · ${nameA} × ${nameB}互相督促`;
+
+    const nextBtn = document.getElementById("btn-next-day");
+    nextBtn.disabled = selectedDate >= todayKey();
+
+    const pkBanner = document.getElementById("pk-banner");
+    if (totalA >= totalTarget && totalB >= totalTarget) {
+      pkBanner.textContent = `🏆 ${nameA}與${nameB}今日都滿分了，太強啦！`;
+    } else if (totalA > totalB) {
+      pkBanner.textContent = `${nameA}領先 ${totalA - totalB} 下，${nameB}加油追上！`;
+    } else if (totalB > totalA) {
+      pkBanner.textContent = `${nameB}領先 ${totalB - totalA} 下，${nameA}加油追上！`;
+    } else if (totalA === 0) {
+      pkBanner.textContent = `今天還沒開始，誰要搶先點亮第一格？`;
+    } else {
+      pkBanner.textContent = `${nameA}與${nameB}目前平手（各 ${totalA} 下），快搶先一步！`;
+    }
+
+    document.getElementById("switch-hint").textContent =
+      `點上面名字切換，下面格子就是記錄那個人的次數；兩人目標一樣，都是 ${totalTarget} 下。`;
+    document.querySelector(".info-names").textContent = `${nameA} / ${nameB}`;
+  }
+
+  function renderUserCards() {
+    const totalTarget = getTotalTarget();
+    const totalA = getUserDayTotal("mingyi", selectedDate);
+    const totalB = getUserDayTotal("weirong", selectedDate);
+    const day = ensureDayRecord(selectedDate);
+
+    [
+      { id: "mingyi", suffix: "a", total: totalA, otherTotal: totalB },
+      { id: "weirong", suffix: "b", total: totalB, otherTotal: totalA }
+    ].forEach(({ id, suffix, total, otherTotal }) => {
+      const card = document.getElementById(`card-user-${suffix}`);
+      card.classList.toggle("active", activeUser === id);
+
+      document.getElementById(`name-user-${suffix}`).textContent = state.users[id].name;
+      const pct = getUserPct(id, selectedDate);
+      document.getElementById(`pct-user-${suffix}`).textContent = String(pct);
+      document.getElementById(`reps-user-${suffix}`).textContent = `${total} / ${totalTarget} 下`;
+      const rem = Math.max(0, totalTarget - total);
+      document.getElementById(`rem-user-${suffix}`).textContent = rem === 0 ? "今日已滿分！" : `還差 ${rem} 下`;
+
+      const badge = document.getElementById(`badge-user-${suffix}`);
+      badge.className = "user-badge";
+      if (total >= totalTarget) {
+        badge.textContent = "滿分";
+        badge.classList.add("completed");
+      } else if (total > otherTotal) {
+        badge.textContent = "領先";
+        badge.classList.add("leading");
+      } else if (activeUser === id) {
+        badge.textContent = "記錄中";
+        badge.classList.add("recording");
+      } else {
+        badge.textContent = total === otherTotal ? "平手" : "追趕中";
+        badge.classList.add("recording");
+      }
+
+      const miniWrap = document.getElementById(`minibars-user-${suffix}`);
+      miniWrap.innerHTML = state.exercises.map((ex) => {
+        const val = Math.min(ex.target, day[id][ex.id] || 0);
+        const w = ex.target ? Math.round((val / ex.target) * 100) : 0;
+        return `<div class="mini-bar-track"><div class="mini-bar-fill" style="width:${w}%;background:${ex.color}"></div></div>`;
+      }).join("");
+    });
+  }
+
+  function renderExerciseGrid(animateExId = null) {
+    const day = ensureDayRecord(selectedDate);
+    const uName = state.users[activeUser].name;
+    const total = getUserDayTotal(activeUser, selectedDate);
+    const totalTarget = getTotalTarget();
+    const rem = Math.max(0, totalTarget - total);
+
+    document.getElementById("active-grid-title").textContent = `${uName}的格子`;
+    document.getElementById("active-grid-summary").textContent =
+      rem === 0 ? `${total} / ${totalTarget} 下 · 🎉 今日已滿分` : `${total} / ${totalTarget} 下 · 還差 ${rem} 下`;
+
+    document.getElementById("btn-full-score").textContent = `${uName}全部做完，一鍵滿分`;
+    document.getElementById("btn-reset-today").textContent = `${uName}今日歸零`;
+
+    const container = document.getElementById("exercise-list");
+    container.innerHTML = state.exercises.map((ex) => {
+      const cur = Math.min(ex.target, day[activeUser][ex.id] || 0);
+      const isDone = cur >= ex.target;
+      const perCell = ex.target / 10;
+
+      const tilesHtml = Array.from({ length: 10 }, (_, idx) => {
+        const cellEnd = (idx + 1) * perCell;
+        const cellStart = idx * perCell;
+        let cls = "grid-tile";
+        let style = "";
+        if (cur >= cellEnd - 1e-6) {
+          cls += " filled";
+          if (animateExId === ex.id && cur - cellEnd < perCell * 2) cls += " pop";
+        } else if (cur > cellStart) {
+          const frac = Math.round(((cur - cellStart) / perCell) * 100);
+          cls += " partial";
+          style = `--fill-pct:${frac}%`;
+        }
+        return `<button class="${cls}" style="${style}" data-ex="${ex.id}" data-cell="${idx + 1}" type="button" aria-label="${ex.name} 第 ${idx + 1} 格"></button>`;
+      }).join("");
+
+      return `
+        <article class="exercise-card ${isDone ? "done" : ""}" style="--ex-color:${ex.color}">
+          <div class="exercise-card-head">
+            <div class="exercise-title-wrap">
+              <span class="exercise-name">${ex.name}</span>
+              ${isDone ? `<span class="exercise-done-pill">✓ 滿格</span>` : ""}
+            </div>
+            <div class="exercise-counter num-font">
+              <span class="exercise-counter-cur">${cur}</span>
+              <span class="exercise-counter-max"> / ${ex.target}</span>
+            </div>
+          </div>
+          <div class="tile-grid">${tilesHtml}</div>
+          <div class="exercise-actions">
+            <button class="ex-btn ex-btn-minus" data-ex="${ex.id}" data-delta="${-ex.minus}" ${cur <= 0 ? "disabled" : ""} type="button">-${ex.minus}</button>
+            <button class="ex-btn ex-btn-plus1" data-ex="${ex.id}" data-delta="${ex.plus1}" type="button">+${ex.plus1}</button>
+            <button class="ex-btn ex-btn-plus2" data-ex="${ex.id}" data-delta="${ex.plus2}" type="button">+${ex.plus2}</button>
+          </div>
+        </article>
+      `;
+    }).join("");
+  }
+
+  function computeStreak(userId) {
+    const totalTarget = getTotalTarget();
+    let streak = 0;
+    let cursor = todayKey();
+    // If today isn't full yet, check starting from yesterday
+    if (getUserDayTotal(userId, cursor) < totalTarget) {
+      cursor = addDays(cursor, -1);
+    }
+    while (getUserDayTotal(userId, cursor) >= totalTarget) {
+      streak++;
+      cursor = addDays(cursor, -1);
+      if (streak > 365) break;
+    }
+    return streak;
+  }
+
+  function renderHistory() {
+    const uName = state.users[activeUser].name;
+    const totalTarget = getTotalTarget();
+    document.getElementById("history-title").textContent = `${uName}的歷史紀錄`;
+    document.getElementById("streak-pill").textContent = `🔥 連續滿分 ${computeStreak(activeUser)} 天`;
+
+    // 7-day strip ending today
+    const tKey = todayKey();
+    const stripDays = Array.from({ length: 7 }, (_, i) => addDays(tKey, i - 6));
+    const stripEl = document.getElementById("week-strip");
+    stripEl.innerHTML = stripDays.map((dk) => {
+      const d = parseDateKey(dk);
+      const pct = getUserPct(activeUser, dk);
+      const ringCls = pct >= 100 ? "full" : pct > 0 ? "partial" : "";
+      const selCls = dk === selectedDate ? "selected" : "";
+      return `
+        <button class="week-day-cell ${selCls}" data-date="${dk}" type="button">
+          <div class="week-day-dow">${DOW_ZH[d.getDay()]}</div>
+          <div class="week-day-ring num-font ${ringCls}">${pct >= 100 ? "✓" : `${pct}%`}</div>
+          <div class="week-day-num num-font">${d.getMonth() + 1}/${d.getDate()}</div>
+        </button>
+      `;
+    }).join("");
+
+    // Past history rows (exclude today if user hasn't any past records, or show past days with > 0)
+    const pastKeys = Object.keys(state.records)
+      .filter((dk) => dk !== tKey && getUserDayTotal(activeUser, dk) > 0)
+      .sort((a, b) => (a < b ? 1 : -1));
+
+    const listEl = document.getElementById("history-list");
+    if (!pastKeys.length) {
+      listEl.innerHTML = `<div class="history-empty">${uName}還沒有歷史紀錄，今天開始第一天！</div>`;
+      return;
+    }
+
+    listEl.innerHTML = pastKeys.map((dk) => {
+      const total = getUserDayTotal(activeUser, dk);
+      const pct = getUserPct(activeUser, dk);
+      const isFull = total >= totalTarget;
+      const rec = state.records[dk][activeUser] || {};
+      const chips = state.exercises.map((ex) => {
+        const v = rec[ex.id] || 0;
+        return `<span class="history-dot-chip"><span class="history-dot" style="background:${ex.color}"></span>${ex.name} ${v}/${ex.target}</span>`;
+      }).join("");
+
+      return `
+        <div class="history-item" data-date="${dk}">
+          <div class="history-item-top">
+            <span class="history-date">${formatDisplayDate(dk)}</span>
+            <span class="history-score num-font ${isFull ? "full" : ""}">${isFull ? "🏆 滿分 " : ""}${total} / ${totalTarget} 下 (${pct}%)</span>
+          </div>
+          <div class="history-dots">${chips}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderPKTab() {
+    const nameA = state.users.mingyi.name;
+    const nameB = state.users.weirong.name;
+    const totalTarget = getTotalTarget();
+    const tKey = todayKey();
+    const last7 = Array.from({ length: 7 }, (_, i) => addDays(tKey, -i));
+
+    let weekA = 0, weekB = 0, winsA = 0, winsB = 0, fullA = 0, fullB = 0;
+    last7.forEach((dk) => {
+      const a = getUserDayTotal("mingyi", dk);
+      const b = getUserDayTotal("weirong", dk);
+      weekA += a;
+      weekB += b;
+      if (a > b) winsA++;
+      else if (b > a) winsB++;
+      if (a >= totalTarget) fullA++;
+      if (b >= totalTarget) fullB++;
+    });
+
+    document.getElementById("pk-name-a").textContent = nameA;
+    document.getElementById("pk-name-b").textContent = nameB;
+    document.getElementById("pk-week-a").textContent = String(weekA);
+    document.getElementById("pk-week-b").textContent = String(weekB);
+    document.getElementById("pk-wins-a").textContent = `勝場 ${winsA} · 滿分 ${fullA} 天`;
+    document.getElementById("pk-wins-b").textContent = `勝場 ${winsB} · 滿分 ${fullB} 天`;
+
+    const sum = weekA + weekB;
+    const pctA = sum ? Math.round((weekA / sum) * 100) : 50;
+    document.getElementById("pk-bar-a").style.width = `${pctA}%`;
+    document.getElementById("pk-bar-b").style.width = `${100 - pctA}%`;
+
+    // Per-exercise compare
+    document.getElementById("pk-today-tag").textContent = formatDisplayDate(selectedDate);
+    const day = ensureDayRecord(selectedDate);
+    document.getElementById("pk-exercise-compare").innerHTML = state.exercises.map((ex) => {
+      const va = Math.min(ex.target, day.mingyi[ex.id] || 0);
+      const vb = Math.min(ex.target, day.weirong[ex.id] || 0);
+      const wa = ex.target ? Math.round((va / ex.target) * 100) : 0;
+      const wb = ex.target ? Math.round((vb / ex.target) * 100) : 0;
+      return `
+        <div class="pk-compare-row">
+          <div class="pk-compare-head">
+            <span style="color:${ex.color};font-weight:700">${ex.name}</span>
+            <span class="num-font">${nameA} ${va} vs ${vb} ${nameB}</span>
+          </div>
+          <div class="pk-compare-bars">
+            <div class="pk-mini-track"><div class="pk-mini-fill" style="width:${wa}%;background:var(--user-a)"></div></div>
+            <div class="pk-mini-track"><div class="pk-mini-fill" style="width:${wb}%;background:var(--user-b)"></div></div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    // Activity feed
+    const feedEl = document.getElementById("activity-feed");
+    if (!state.activities.length) {
+      feedEl.innerHTML = `<div class="history-empty">還沒有動態紀錄，點一格開始吧！</div>`;
+    } else {
+      feedEl.innerHTML = state.activities.slice(0, 20).map((act) => `
+        <div class="activity-item">
+          <span>${act.text}</span>
+          <span class="activity-time num-font">${act.time}</span>
+        </div>
+      `).join("");
+    }
+  }
+
+  function buildReminderText() {
+    const nameA = state.users.mingyi.name;
+    const nameB = state.users.weirong.name;
+    const totalTarget = getTotalTarget();
+    const totalA = getUserDayTotal("mingyi", todayKey());
+    const totalB = getUserDayTotal("weirong", todayKey());
+    const pctA = getUserPct("mingyi", todayKey());
+    const pctB = getUserPct("weirong", todayKey());
+
+    let line = "";
+    if (totalA >= totalTarget && totalB >= totalTarget) {
+      line = `🎉 兩位都已經達成今日 ${totalTarget} 下滿分！今晚可以安心休息啦！`;
+    } else if (totalA > totalB) {
+      line = `🔥 ${nameA}目前領先 ${totalA - totalB} 下，${nameB}快來做一組追上！`;
+    } else if (totalB > totalA) {
+      line = `🔥 ${nameB}目前領先 ${totalB - totalA} 下，${nameA}快來做一組追上！`;
+    } else {
+      line = `⚡ 兩人目前平手，快趁現在點亮幾格拉開差距！`;
+    }
+
+    return `【每日運動滿分格 · 半小時督促】\n${nameA}：${totalA}/${totalTarget} 下（${pctA}%）\n${nameB}：${totalB}/${totalTarget} 下（${pctB}%）\n${line}`;
+  }
+
+  function renderBotTab() {
+    document.getElementById("toggle-reminder").checked = !!state.settings.reminderEnabled;
+    document.getElementById("reminder-preview-text").textContent = buildReminderText();
+    const now = new Date();
+    const next = new Date(now);
+    if (now.getMinutes() < 30) {
+      next.setMinutes(30, 0, 0);
+    } else {
+      next.setHours(now.getHours() + 1, 0, 0, 0);
+    }
+    document.getElementById("next-reminder-time").textContent =
+      `${String(next.getHours()).padStart(2, "0")}:${String(next.getMinutes()).padStart(2, "0")}`;
+  }
+
+  function renderVoiceToggleIcon() {
+    const on = !!state.settings.voiceEnabled;
+    document.getElementById("icon-sound-on").classList.toggle("hidden", !on);
+    document.getElementById("icon-sound-off").classList.toggle("hidden", on);
+    document.getElementById("btn-voice-toggle").title = on ? "語音加油：開啟" : "語音加油：靜音";
+  }
+
+  function renderAll(animateExId = null) {
+    renderHeaderAndBanner();
+    renderUserCards();
+    renderExerciseGrid(animateExId);
+    renderHistory();
+    renderPKTab();
+    renderBotTab();
+    renderVoiceToggleIcon();
+  }
+
+  // =========================================================================
+  // 小黃 LINE Bot Natural Language Command Parser
+  // =========================================================================
+  function appendChatBubble(role, text) {
+    const log = document.getElementById("bot-chat-log");
+    const div = document.createElement("div");
+    div.className = `chat-bubble ${role}`;
+    div.textContent = text;
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function handleXiaoHuangCommand(rawInput) {
+    const text = rawInput.trim();
+    if (!text) return;
+    appendChatBubble("user", text);
+
+    const nameA = state.users.mingyi.name;
+    const nameB = state.users.weirong.name;
+
+    // Detect target user
+    let targetUser = activeUser;
+    if (text.includes(nameA) || text.includes("明翊")) targetUser = "mingyi";
+    else if (text.includes(nameB) || text.includes("偉榮")) targetUser = "weirong";
+
+    const uName = state.users[targetUser].name;
+
+    // 1. Check progress
+    if (/進度|狀態|戰況|幾下|查詢/.test(text)) {
+      appendChatBubble("bot", `小黃回報：\n${buildReminderText()}`);
+      return;
+    }
+
+    // 2. Full score: "做完了", "偉榮做完了", "滿分"
+    if (/做完了|全部完成|一鍵滿分|滿分/.test(text)) {
+      selectedDate = todayKey();
+      activeUser = targetUser;
+      setFullScore(targetUser, "小黃記錄");
+      appendChatBubble("bot", `收到！小黃已經幫「${uName}」把今天全部 5 項點亮滿分（${getTotalTarget()}/${getTotalTarget()} 下）囉！🎉`);
+      return;
+    }
+
+    // 3. Reset
+    if (/歸零|重置|清空/.test(text)) {
+      selectedDate = todayKey();
+      activeUser = targetUser;
+      resetUserToday(targetUser);
+      appendChatBubble("bot", `好的，小黃已將「${uName}」今日進度歸零。`);
+      return;
+    }
+
+    // 4. Specific exercise increment: e.g., "伏地挺身+10", "單槓 4 下", "仰臥起坐 -10"
+    const matchedEx = state.exercises.find((ex) =>
+      (ex.aliases || [ex.name]).some((alias) => text.toLowerCase().includes(alias.toLowerCase()))
+    );
+    const numMatch = text.match(/([+-]?\s*\d+)/);
+
+    if (matchedEx && numMatch) {
+      const delta = parseInt(numMatch[1].replace(/\s+/g, ""), 10);
+      selectedDate = todayKey();
+      activeUser = targetUser;
+      const day = ensureDayRecord(selectedDate);
+      const cur = day[targetUser][matchedEx.id] || 0;
+      updateExerciseReps(targetUser, matchedEx.id, cur + delta, "小黃記錄");
+      const updated = day[targetUser][matchedEx.id];
+      appendChatBubble("bot", `已幫「${uName}」記錄 ${matchedEx.name} ${delta >= 0 ? "+" + delta : delta} 下，目前 ${updated}/${matchedEx.target} 下！💪`);
+      return;
+    }
+
+    appendChatBubble(
+      "bot",
+      `小黃聽不太懂這句～你可以試試看：\n• 「做完了」或「${nameB}做完了」\n• 「${nameA}伏地挺身+10」\n• 「單槓 4 下」\n• 「進度」`
+    );
+  }
+
+  // =========================================================================
+  // Half-Hour Reminder Scheduler
+  // =========================================================================
+  function setupReminderTimer() {
+    clearInterval(reminderTimer);
+    if (!state.settings.reminderEnabled) return;
+
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission().catch(() => {});
+    }
+
+    reminderTimer = setInterval(() => {
+      const now = new Date();
+      if (now.getMinutes() === 0 || now.getMinutes() === 30) {
+        triggerReminderNotification();
+      }
+      renderBotTab();
+    }, 60 * 1000);
+  }
+
+  function triggerReminderNotification() {
+    const msg = buildReminderText();
+    showToast("⏰ 半小時運動督促提醒已觸發！");
+    playChime("done");
+    if ("Notification" in window && Notification.permission === "granted") {
+      new Notification("每日運動滿分格 · 半小時督促", { body: msg });
+    }
+  }
+
+  // =========================================================================
+  // Settings Drawer
+  // =========================================================================
+  function openSettings() {
+    document.getElementById("setting-cheer-mode").value = state.settings.cheerMode;
+    document.getElementById("setting-voice-enabled").checked = !!state.settings.voiceEnabled;
+    document.getElementById("setting-sfx-enabled").checked = !!state.settings.sfxEnabled;
+    document.getElementById("input-name-a").value = state.users.mingyi.name;
+    document.getElementById("input-name-b").value = state.users.weirong.name;
+
+    const list = document.getElementById("settings-targets-list");
+    list.innerHTML = state.exercises.map((ex) => `
+      <div class="target-edit-row">
+        <span style="color:${ex.color};font-weight:700">${ex.name}</span>
+        <input class="setting-input num-font target-num-input" data-ex="${ex.id}" type="number" min="10" max="500" step="10" value="${ex.target}" />
+      </div>
+    `).join("");
+
+    updateSettingsTargetSum();
+    document.getElementById("settings-drawer").classList.remove("hidden");
+  }
+
+  function updateSettingsTargetSum() {
+    let sum = 0;
+    document.querySelectorAll(".target-num-input").forEach((inp) => {
+      sum += Math.max(10, parseInt(inp.value, 10) || 0);
+    });
+    document.getElementById("settings-total-target").textContent = String(sum);
+  }
+
+  function saveSettings() {
+    state.settings.cheerMode = document.getElementById("setting-cheer-mode").value;
+    state.settings.voiceEnabled = document.getElementById("setting-voice-enabled").checked;
+    state.settings.sfxEnabled = document.getElementById("setting-sfx-enabled").checked;
+
+    const na = document.getElementById("input-name-a").value.trim();
+    const nb = document.getElementById("input-name-b").value.trim();
+    if (na) state.users.mingyi.name = na;
+    if (nb) state.users.weirong.name = nb;
+
+    document.querySelectorAll(".target-num-input").forEach((inp) => {
+      const ex = state.exercises.find((e) => e.id === inp.dataset.ex);
+      if (ex) {
+        const val = Math.max(10, Math.min(500, parseInt(inp.value, 10) || ex.target));
+        ex.target = val;
+      }
+    });
+
+    document.getElementById("settings-drawer").classList.add("hidden");
+    renderAll();
+    showToast("設定已儲存！");
+    pushToServer("/api/sync-state", { state });
+  }
+
+  function seedDemoHistory() {
+    const tKey = todayKey();
+    const presets = [
+      { offset: -1, a: [50, 20, 100, 100, 50], b: [50, 20, 100, 100, 50] },
+      { offset: -2, a: [50, 20, 80, 100, 50],  b: [50, 20, 100, 100, 50] },
+      { offset: -3, a: [50, 20, 100, 100, 50], b: [40, 16, 80, 60, 40] },
+      { offset: -4, a: [35, 14, 60, 80, 30],   b: [50, 20, 100, 80, 50] },
+      { offset: -5, a: [50, 20, 100, 100, 50], b: [50, 20, 100, 100, 50] }
+    ];
+    presets.forEach((p) => {
+      const dk = addDays(tKey, p.offset);
+      const day = ensureDayRecord(dk);
+      state.exercises.forEach((ex, i) => {
+        day.mingyi[ex.id] = Math.min(ex.target, p.a[i]);
+        day.weirong[ex.id] = Math.min(ex.target, p.b[i]);
+      });
+    });
+    document.getElementById("settings-drawer").classList.add("hidden");
+    renderAll();
+    showToast("已載入近 5 天示範歷史紀錄！");
+    pushToServer("/api/sync-state", { state });
+  }
+
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `daily-workout-grid-${todayKey()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("已匯出 JSON 備份檔");
+  }
+
+  // =========================================================================
+  // Event Binding
+  // =========================================================================
+  function bindEvents() {
+    // Switch users
+    document.getElementById("card-user-a").addEventListener("click", () => {
+      activeUser = "mingyi";
+      renderAll();
+    });
+    document.getElementById("card-user-b").addEventListener("click", () => {
+      activeUser = "weirong";
+      renderAll();
+    });
+
+    // Date navigation
+    document.getElementById("btn-prev-day").addEventListener("click", () => {
+      selectedDate = addDays(selectedDate, -1);
+      renderAll();
+    });
+    document.getElementById("btn-next-day").addEventListener("click", () => {
+      if (selectedDate < todayKey()) {
+        selectedDate = addDays(selectedDate, 1);
+        renderAll();
+      }
+    });
+
+    // Tabs
+    document.querySelectorAll(".view-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeTab = btn.dataset.tab;
+        document.querySelectorAll(".view-tab").forEach((b) => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${activeTab}`));
+      });
+    });
+
+    // Exercise Grid delegation (tiles & buttons)
+    document.getElementById("exercise-list").addEventListener("click", (e) => {
+      const tile = e.target.closest(".grid-tile");
+      if (tile) {
+        const exId = tile.dataset.ex;
+        const cellIdx = Number(tile.dataset.cell);
+        const ex = state.exercises.find((x) => x.id === exId);
+        if (!ex) return;
+        const day = ensureDayRecord(selectedDate);
+        const cur = day[activeUser][exId] || 0;
+        const perCell = ex.target / 10;
+        const targetVal = Math.round(cellIdx * perCell);
+        // If clicking the exact current top filled tile, step down by 1 cell
+        const nextVal = cur === targetVal ? Math.round((cellIdx - 1) * perCell) : targetVal;
+        updateExerciseReps(activeUser, exId, nextVal);
+        return;
+      }
+
+      const btn = e.target.closest(".ex-btn");
+      if (btn && !btn.disabled) {
+        const exId = btn.dataset.ex;
+        const delta = Number(btn.dataset.delta);
+        const day = ensureDayRecord(selectedDate);
+        const cur = day[activeUser][exId] || 0;
+        updateExerciseReps(activeUser, exId, cur + delta);
+      }
+    });
+
+    // Bulk actions
+    document.getElementById("btn-full-score").addEventListener("click", () => {
+      setFullScore(activeUser);
+    });
+
+    document.getElementById("btn-reset-today").addEventListener("click", () => {
+      const uName = state.users[activeUser].name;
+      document.getElementById("confirm-title").textContent = `確認將「${uName}」歸零？`;
+      document.getElementById("confirm-desc").textContent =
+        `這會清除 ${uName} 在 ${formatDisplayDate(selectedDate)} 的全部 5 項紀錄（歸零後 5 秒內仍可點擊復原）。`;
+      document.getElementById("confirm-modal").classList.remove("hidden");
+    });
+
+    document.getElementById("btn-confirm-cancel").addEventListener("click", () => {
+      document.getElementById("confirm-modal").classList.add("hidden");
+    });
+    document.getElementById("btn-confirm-ok").addEventListener("click", () => {
+      document.getElementById("confirm-modal").classList.add("hidden");
+      resetUserToday(activeUser);
+    });
+
+    // Undo toast
+    document.getElementById("toast-undo").addEventListener("click", restoreUndo);
+
+    // History & 7-day strip date jump
+    document.getElementById("week-strip").addEventListener("click", (e) => {
+      const cell = e.target.closest(".week-day-cell");
+      if (cell) {
+        selectedDate = cell.dataset.date;
+        renderAll();
+      }
+    });
+    document.getElementById("history-list").addEventListener("click", (e) => {
+      const item = e.target.closest(".history-item");
+      if (item) {
+        selectedDate = item.dataset.date;
+        renderAll();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
+
+    // Cheer modal
+    document.getElementById("btn-test-cheer").addEventListener("click", () => {
+      showCheerModal({ userId: activeUser, exName: "今日運動", delta: 0, force: true });
+    });
+    document.getElementById("btn-close-cheer").addEventListener("click", closeCheerModal);
+    document.getElementById("btn-cheer-ok").addEventListener("click", closeCheerModal);
+    document.getElementById("cheer-modal").addEventListener("click", (e) => {
+      if (e.target.id === "cheer-modal") closeCheerModal();
+    });
+    document.getElementById("btn-replay-voice").addEventListener("click", () => {
+      if (lastSpokenText) speakCheer(lastSpokenText, lastCheerProfile);
+    });
+
+    // Header actions
+    document.getElementById("btn-back").addEventListener("click", () => {
+      syncFromServer().then((ok) => {
+        showToast(ok ? "已重新同步最新進度" : "目前為本機離線模式");
+      });
+    });
+
+    document.getElementById("btn-voice-toggle").addEventListener("click", () => {
+      state.settings.voiceEnabled = !state.settings.voiceEnabled;
+      renderVoiceToggleIcon();
+      saveLocal();
+      showToast(state.settings.voiceEnabled ? "🎙️ 甜美語音加油已開啟" : "🔇 已暫時靜音語音加油");
+    });
+
+    document.getElementById("btn-menu").addEventListener("click", openSettings);
+    document.getElementById("btn-close-settings").addEventListener("click", () => {
+      document.getElementById("settings-drawer").classList.add("hidden");
+    });
+    document.getElementById("settings-drawer").addEventListener("click", (e) => {
+      if (e.target.id === "settings-drawer") {
+        document.getElementById("settings-drawer").classList.add("hidden");
+      }
+    });
+    document.getElementById("settings-targets-list").addEventListener("input", updateSettingsTargetSum);
+    document.getElementById("btn-save-settings").addEventListener("click", saveSettings);
+    document.getElementById("btn-seed-demo").addEventListener("click", seedDemoHistory);
+    document.getElementById("btn-export-data").addEventListener("click", exportBackup);
+
+    // Bot & Reminder tab
+    document.getElementById("toggle-reminder").addEventListener("change", (e) => {
+      state.settings.reminderEnabled = e.target.checked;
+      saveLocal();
+      setupReminderTimer();
+      showToast(state.settings.reminderEnabled ? "⏰ 已開啟每半小時督促提醒" : "已關閉半小時提醒");
+    });
+
+    document.getElementById("btn-preview-reminder").addEventListener("click", triggerReminderNotification);
+    document.getElementById("btn-copy-reminder").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(buildReminderText());
+        showToast("已複製進度文案，可直接貼到 LINE 群組！");
+      } catch (_) {
+        showToast("複製失敗，請手動選取上方文字");
+      }
+    });
+
+    document.querySelectorAll(".cmd-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        handleXiaoHuangCommand(chip.dataset.cmd);
+      });
+    });
+
+    document.getElementById("bot-chat-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("bot-chat-input");
+      handleXiaoHuangCommand(input.value);
+      input.value = "";
+    });
+  }
+
+  // =========================================================================
+  // Bootstrap
+  // =========================================================================
+  async function init() {
+    loadLocal();
+    bindEvents();
+    appendChatBubble("bot", "哈囉！我是小黃 🤖\n直接跟我說「做完了」、「偉榮做完了」或「伏地挺身+10」，我就馬上幫你們更新格子！");
+    renderAll();
+    setupReminderTimer();
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.getVoices();
+    }
+
+    await syncFromServer();
+
+    // Poll every 15s when backend is online so both users see live updates
+    setInterval(() => {
+      if (serverOnline && !document.hidden) {
+        syncFromServer();
+      }
+    }, 15000);
+  }
+
+  init();
+})();
