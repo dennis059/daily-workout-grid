@@ -2,7 +2,7 @@
  * Cloudflare Worker for 每日運動滿分格 (明翊 × 偉榮)
  * - Serves static frontend assets from ./public via env.ASSETS
  * - Persists shared state in KV (env.WORKOUT_KV)
- * - Handles LINE Bot 「小黃」 Webhook (/api/line/webhook)
+ * - Handles LINE Bot 「AI教練」 Webhook (/api/line/webhook)
  * - Runs 30-minute Cron Trigger to push mutual progress reminders to LINE
  */
 
@@ -214,7 +214,7 @@ export default {
       return jsonResponse({ ok: true, state });
     }
 
-    // LINE Webhook for 小黃
+    // LINE Webhook for AI教練
     if (pathname === "/api/line/webhook" && request.method === "POST") {
       const body = await request.json();
       const state = await getState(env);
@@ -235,10 +235,10 @@ export default {
             date,
             time: nowTime(),
             userId,
-            text: `${state.users[userId].name} 透過小黃回報全部做完（滿分！）`
+            text: `${state.users[userId].name} 透過 AI教練 回報全部做完（滿分！）`
           });
           await putState(env, state);
-          await replyLine(env, event.replyToken, `收到！小黃已幫 ${state.users[userId].name} 記錄今日滿分！🎉\n\n${buildReminderSummary(state)}`);
+          await replyLine(env, event.replyToken, `收到！AI教練已幫 ${state.users[userId].name} 記錄今日滿分！🎉\n\n${buildReminderSummary(state)}`);
         } else if (/進度|戰況/.test(text)) {
           await replyLine(env, event.replyToken, buildReminderSummary(state));
         }

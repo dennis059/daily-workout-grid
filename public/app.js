@@ -1526,7 +1526,7 @@
   }
 
   // =========================================================================
-  // 小黃 LINE Bot Natural Language Command Parser
+  // AI教練 LINE Bot Natural Language Command Parser
   // =========================================================================
   function appendChatBubble(role, text) {
     const log = document.getElementById("bot-chat-log");
@@ -1554,7 +1554,7 @@
 
     // 1. Check progress
     if (/進度|狀態|戰況|幾下|查詢/.test(text)) {
-      appendChatBubble("bot", `小黃回報：\n${buildReminderText()}`);
+      appendChatBubble("bot", `AI教練回報：\n${buildReminderText()}`);
       return;
     }
 
@@ -1569,8 +1569,8 @@
       }
       selectedDate = todayKey();
       activeUser = targetUser;
-      setFullScore(targetUser, "小黃記錄");
-      appendChatBubble("bot", `收到！小黃已經幫「${uName}」把今天全部 5 項點亮滿分（${getTotalTarget()}/${getTotalTarget()} 下）囉！🎉`);
+      setFullScore(targetUser, "AI教練記錄");
+      appendChatBubble("bot", `收到！AI教練已經幫「${uName}」把今天全部 5 項點亮滿分（${getTotalTarget()}/${getTotalTarget()} 下）囉！🎉`);
       return;
     }
 
@@ -1586,7 +1586,7 @@
       selectedDate = todayKey();
       activeUser = targetUser;
       resetUserToday(targetUser);
-      appendChatBubble("bot", `好的，小黃已將「${uName}」今日進度歸零。`);
+      appendChatBubble("bot", `好的，AI教練已將「${uName}」今日進度歸零。`);
       return;
     }
 
@@ -1609,7 +1609,7 @@
       activeUser = targetUser;
       const day = ensureDayRecord(selectedDate);
       const cur = day[targetUser][matchedEx.id] || 0;
-      updateExerciseReps(targetUser, matchedEx.id, cur + delta, "小黃記錄");
+      updateExerciseReps(targetUser, matchedEx.id, cur + delta, "AI教練記錄");
       const updated = day[targetUser][matchedEx.id];
       appendChatBubble("bot", `已幫「${uName}」記錄 ${matchedEx.name} ${delta >= 0 ? "+" + delta : delta} 下，目前 ${updated}/${matchedEx.target} 下！💪`);
       return;
@@ -1617,7 +1617,7 @@
 
     appendChatBubble(
       "bot",
-      `小黃聽不太懂這句～你可以試試看：\n• 「做完了」或「${nameB}做完了」\n• 「${nameA}伏地挺身+10」\n• 「單槓 4 下」\n• 「進度」`
+      `AI教練聽不太懂這句～你可以試試看：\n• 「做完了」或「${nameB}做完了」\n• 「${nameA}伏地挺身+10」\n• 「單槓 4 下」\n• 「進度」`
     );
   }
 
@@ -2092,7 +2092,7 @@
     loadLocal();
     loadAuth();
     bindEvents();
-    appendChatBubble("bot", "哈囉！我是小黃 🤖\n直接跟我說「做完了」、「偉榮做完了」或「伏地挺身+10」，我就馬上幫你們更新格子！");
+    appendChatBubble("bot", "哈囉！我是 AI教練 🤖\n直接跟我說「做完了」、「偉榮做完了」或「伏地挺身+10」，我就馬上幫你們更新格子！");
     renderAll();
     setupReminderTimer();
 

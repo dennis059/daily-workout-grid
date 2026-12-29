@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261230a" />
+  <link rel="stylesheet" href="./styles.css?v=20261230b" />
 </head>
 <body>
   <div class="app-shell">
@@ -151,7 +151,7 @@
           偉榮全部做完，一鍵滿分
         </button>
         <button id="btn-toggle-history" class="mini-tool-btn" type="button" title="展開歷史紀錄與項目對比">📅 歷史</button>
-        <button id="btn-toggle-bot" class="mini-tool-btn" type="button" title="展開小黃助手與提醒">🤖 小黃</button>
+        <button id="btn-toggle-bot" class="mini-tool-btn" type="button" title="展開 AI教練與提醒">🤖 AI教練</button>
       </div>
 
       <!-- Collapsible History & Per-Exercise Compare Section -->
@@ -182,8 +182,8 @@
         </div>
       </section>
 
-      <!-- Collapsible XiaoHuang Bot & 30-Min Reminder Section -->
-      <section id="panel-bot" class="collapsible-panel hidden" aria-label="小黃 LINE 機器人與半小時提醒">
+      <!-- Collapsible AI Coach Bot & 30-Min Reminder Section -->
+      <section id="panel-bot" class="collapsible-panel hidden" aria-label="AI教練與半小時提醒">
         <div class="pk-card compact-sub-card">
           <div class="pk-card-header">
             <h3 class="pk-card-title">⏰ 每半小時督促提醒</h3>
@@ -204,7 +204,7 @@
 
         <div class="pk-card compact-sub-card">
           <div class="pk-card-header">
-            <h3 class="pk-card-title">🤖 跟小黃聊天快速記錄</h3>
+            <h3 class="pk-card-title">🤖 跟 AI教練 聊天快速記錄</h3>
             <span class="pk-period-tag">指令直通</span>
           </div>
           <div id="bot-chat-log" class="bot-chat-log"></div>
@@ -216,7 +216,7 @@
             <button class="cmd-chip" data-cmd="偉榮做完了" type="button">偉榮做完了</button>
           </div>
           <form id="bot-chat-form" class="bot-input-row">
-            <input id="bot-chat-input" class="bot-input" type="text" placeholder="跟小黃說：偉榮伏地挺身+10 或 做完了…" autocomplete="off" />
+            <input id="bot-chat-input" class="bot-input" type="text" placeholder="跟 AI教練 說：偉榮伏地挺身+10 或 做完了…" autocomplete="off" />
             <button class="bot-send-btn" type="submit">送出</button>
           </form>
         </div>
@@ -446,6 +446,6 @@
   <!-- Confetti Canvas -->
   <canvas id="confetti-canvas" class="confetti-canvas"></canvas>
 
-  <script src="./app.js?v=20261230a"></script>
+  <script src="./app.js?v=20261230b"></script>
 </body>
 </html>
