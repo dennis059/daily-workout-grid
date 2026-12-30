@@ -7,9 +7,9 @@
   const STORAGE_KEY = "daily_workout_grid_v2";
   const AUTH_STORAGE_KEY = "daily_workout_grid_auth_v1";
   const GEMINI_KEY_STORAGE = "daily_workout_grid_gemini_key_v1";
-  const API_BASE = (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" || window.location.hostname.endsWith(".workers.dev"))
+  const API_BASE = (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" || window.location.hostname.endsWith(".pages.dev"))
     ? ""
-    : "https://daily-workout-grid.denniswa.workers.dev";
+    : "https://daily-workout-grid.pages.dev";
   const AUTHORIZED_EMAILS = {
     "denniswa@gmail.com": "weirong",
     "denniswa@gamil.com": "weirong",

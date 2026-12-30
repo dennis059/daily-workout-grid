@@ -1,19 +1,7 @@
 name = "daily-workout-grid"
-main = "worker.js"
-compatibility_date = "2026-01-01"
-
-[assets]
-directory = "./public"
-binding = "ASSETS"
-
-[triggers]
-crons = ["*/30 * * * *"]
+compatibility_date = "2024-12-01"
+pages_build_output_dir = "./public"
 
 [[kv_namespaces]]
 binding = "WORKOUT_KV"
 id = "ae3ce4c8ed2642d9bf10d42831a530e9"
-
-# 請使用 `wrangler secret put` 設定以下環境變數（串接 LINE Bot 小黃）：
-# - LINE_CHANNEL_ACCESS_TOKEN
-# - LINE_CHANNEL_SECRET
-# - LINE_GROUP_ID

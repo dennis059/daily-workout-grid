@@ -161,6 +161,7 @@ function jsonResponse(data, status = 200, request = null) {
 
 export default {
   async fetch(request, env) {
+    try {
     const url = new URL(request.url);
     const { pathname } = url;
 
@@ -281,6 +282,9 @@ export default {
       return env.ASSETS.fetch(request);
     }
     return new Response("Not Found", { status: 404 });
+    } catch (err) {
+      return jsonResponse({ ok: false, error: String(err && err.stack ? err.stack : err) }, 500, request);
+    }
   },
 
   // 30-Minute Mutual Progress Reminder Cron
