@@ -49,8 +49,8 @@ function createInitialState() {
     exercises: DEFAULT_EXERCISES,
     records: {
       [today]: {
-        mingyi:  { pushup: 10, pullup: 8, jacks: 0, situps: 0, dumbbell: 0 },
-        weirong: { pushup: 10, pullup: 0, jacks: 0, situps: 0, dumbbell: 0 }
+        mingyi:  { pushup: 0, pullup: 0, jacks: 0, situps: 0, dumbbell: 0 },
+        weirong: { pushup: 0, pullup: 0, jacks: 0, situps: 0, dumbbell: 0 }
       }
     },
     activities: [],
@@ -137,10 +137,25 @@ async function pushLine(env, to, text) {
   });
 }
 
-function jsonResponse(data, status = 200) {
+function corsHeaders(request) {
+  const origin = request?.headers?.get("Origin") || "*";
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, X-User-Email",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin"
+  };
+}
+
+function jsonResponse(data, status = 200, request = null) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      ...corsHeaders(request)
+    }
   });
 }
 
@@ -149,9 +164,13 @@ export default {
     const url = new URL(request.url);
     const { pathname } = url;
 
+    if (request.method === "OPTIONS" && pathname.startsWith("/api/")) {
+      return new Response(null, { status: 204, headers: corsHeaders(request) });
+    }
+
     if (pathname === "/api/state" && request.method === "GET") {
       const state = await getState(env);
-      return jsonResponse({ ok: true, state });
+      return jsonResponse({ ok: true, state }, 200, request);
     }
 
     if (pathname === "/api/record" && request.method === "POST") {
@@ -159,7 +178,7 @@ export default {
       const body = await request.json();
       const { date = todayKey(), userId, exerciseId, value, activityText } = body;
       if (!isAuthorizedActor(request, body, userId)) {
-        return jsonResponse({ ok: false, error: "Forbidden: account mismatch" }, 403);
+        return jsonResponse({ ok: false, error: "Forbidden: account mismatch" }, 403, request);
       }
       const day = ensureDay(state, date);
       const ex = state.exercises.find((e) => e.id === exerciseId);
@@ -171,7 +190,7 @@ export default {
         }
         await putState(env, state);
       }
-      return jsonResponse({ ok: true, state });
+      return jsonResponse({ ok: true, state }, 200, request);
     }
 
     if (pathname === "/api/full-score" && request.method === "POST") {
@@ -179,7 +198,7 @@ export default {
       const body = await request.json();
       const { date = todayKey(), userId, activityText } = body;
       if (!isAuthorizedActor(request, body, userId)) {
-        return jsonResponse({ ok: false, error: "Forbidden: account mismatch" }, 403);
+        return jsonResponse({ ok: false, error: "Forbidden: account mismatch" }, 403, request);
       }
       const day = ensureDay(state, date);
       state.exercises.forEach((ex) => { day[userId][ex.id] = ex.target; });
@@ -188,7 +207,7 @@ export default {
         state.activities = state.activities.slice(0, 60);
       }
       await putState(env, state);
-      return jsonResponse({ ok: true, state });
+      return jsonResponse({ ok: true, state }, 200, request);
     }
 
     if (pathname === "/api/reset" && request.method === "POST") {
@@ -196,7 +215,7 @@ export default {
       const body = await request.json();
       const { date = todayKey(), userId, activityText } = body;
       if (!isAuthorizedActor(request, body, userId)) {
-        return jsonResponse({ ok: false, error: "Forbidden: account mismatch" }, 403);
+        return jsonResponse({ ok: false, error: "Forbidden: account mismatch" }, 403, request);
       }
       const day = ensureDay(state, date);
       state.exercises.forEach((ex) => { day[userId][ex.id] = 0; });
@@ -205,13 +224,24 @@ export default {
         state.activities = state.activities.slice(0, 60);
       }
       await putState(env, state);
-      return jsonResponse({ ok: true, state });
+      return jsonResponse({ ok: true, state }, 200, request);
     }
 
     if (pathname === "/api/sync-state" && request.method === "POST") {
-      const { state } = await request.json();
-      if (state) await putState(env, state);
-      return jsonResponse({ ok: true, state });
+      const body = await request.json();
+      if (body && body.state) {
+        const current = await getState(env);
+        // Merge settings, user names, exercise targets without clobbering records blindly
+        current.users = body.state.users || current.users;
+        current.exercises = body.state.exercises || current.exercises;
+        current.settings = { ...(current.settings || {}), ...(body.state.settings || {}) };
+        if (body.mergeRecords && body.state.records) {
+          current.records = { ...current.records, ...body.state.records };
+        }
+        await putState(env, current);
+        return jsonResponse({ ok: true, state: current }, 200, request);
+      }
+      return jsonResponse({ ok: false, error: "Missing state" }, 400, request);
     }
 
     // LINE Webhook for AI教練

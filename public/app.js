@@ -7,6 +7,9 @@
   const STORAGE_KEY = "daily_workout_grid_v2";
   const AUTH_STORAGE_KEY = "daily_workout_grid_auth_v1";
   const GEMINI_KEY_STORAGE = "daily_workout_grid_gemini_key_v1";
+  const API_BASE = (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" || window.location.hostname.endsWith(".workers.dev"))
+    ? ""
+    : "https://daily-workout-grid.denniswa.workers.dev";
   const AUTHORIZED_EMAILS = {
     "denniswa@gmail.com": "weirong",
     "denniswa@gamil.com": "weirong",
@@ -174,6 +177,7 @@
   let rateOffset = 0;        // 0 = today / current week / current month
   let rateFocusKey = null;   // selected point label/date on curve chart
   let serverOnline = false;
+  let pendingWrites = 0;
   let lastCheerId = null;
   let lastSpokenText = "";
   let lastCheerProfile = CHEERLEADERS[0];
@@ -266,12 +270,16 @@
   }
 
   async function syncFromServer() {
+    if (pendingWrites > 0) return false;
     try {
-      const res = await fetch("/api/state", { cache: "no-store" });
+      const res = await fetch(`${API_BASE}/api/state`, { cache: "no-store" });
       if (!res.ok) throw new Error("offline");
       const data = await res.json();
-      if (data && data.state) {
+      if (data && data.state && pendingWrites === 0) {
+        // Keep local personal voice/cheer preferences while syncing shared workout records
+        const localSettings = { ...(state.settings || {}) };
         state = mergeState(data.state);
+        state.settings = { ...state.settings, ...localSettings };
         saveLocal();
         setSyncStatus(true, "即時雲端同步中");
         renderAll();
@@ -387,32 +395,38 @@
 
   async function pushToServer(endpoint, payload) {
     saveLocal();
-    if (!serverOnline) return;
+    pendingWrites++;
     try {
       const headers = { "Content-Type": "application/json" };
       if (currentAuth?.email) {
         headers["X-User-Email"] = currentAuth.email;
       }
-      const res = await fetch(endpoint, {
+      const res = await fetch(`${API_BASE}${endpoint}`, {
         method: "POST",
         headers,
         body: JSON.stringify({ ...payload, actorEmail: currentAuth?.email || "" })
       });
       if (res.status === 403) {
         showToast("🔒 伺服器拒絕修改：帳號權限不符");
+        pendingWrites = Math.max(0, pendingWrites - 1);
         await syncFromServer();
         return;
       }
       if (res.ok) {
         const data = await res.json();
-        if (data && data.state) {
+        if (data && data.state && pendingWrites <= 1) {
+          const localSettings = { ...(state.settings || {}) };
           state = mergeState(data.state);
+          state.settings = { ...state.settings, ...localSettings };
           saveLocal();
+          renderAll();
         }
-        setSyncStatus(true, "已同步 · 與你分享");
+        setSyncStatus(true, "即時雲端同步中");
       }
     } catch (_) {
       setSyncStatus(false, "與你分享 · 本機儲存");
+    } finally {
+      pendingWrites = Math.max(0, pendingWrites - 1);
     }
   }
 
@@ -2111,12 +2125,18 @@
 
     await syncFromServer();
 
-    // Poll every 15s when backend is online so both users see live updates
+    // Poll every 5s and on app resume so both phones stay live-synced
     setInterval(() => {
-      if (serverOnline && !document.hidden) {
+      if (!document.hidden) {
         syncFromServer();
       }
-    }, 15000);
+    }, 5000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) syncFromServer();
+    });
+    window.addEventListener("focus", () => {
+      syncFromServer();
+    });
   }
 
   init();
