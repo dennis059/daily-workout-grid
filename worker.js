@@ -131,7 +131,7 @@ function buildReminderSummary(state) {
   else if (a > b) status = `🔥 ${nameA}領先 ${a - b} 分，${nameB}加油追上！`;
   else if (b > a) status = `🔥 ${nameB}領先 ${b - a} 分，${nameA}加油追上！`;
 
-  return `【每日運動滿分格 · 半小時督促】\n${nameA}：${a}/${FULL_SCORE_POINTS} 分（${Math.min(100, a)}%）\n${nameB}：${b}/${FULL_SCORE_POINTS} 分（${Math.min(100, b)}%）\n${status}`;
+  return `【每日運動滿分格 · 半小時督促】\n${nameA}：${a}/${FULL_SCORE_POINTS} 分（${a}%）\n${nameB}：${b}/${FULL_SCORE_POINTS} 分（${b}%）\n${status}`;
 }
 
 async function replyLine(env, replyToken, text) {

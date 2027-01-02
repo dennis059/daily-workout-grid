@@ -321,7 +321,7 @@
 
   function getUserPct(userId, dateKey) {
     const pts = getUserDayTotal(userId, dateKey);
-    return Math.min(100, Math.round((pts / FULL_SCORE_POINTS) * 100));
+    return Math.round((pts / FULL_SCORE_POINTS) * 100);
   }
 
   function saveLocal() {
@@ -1069,11 +1069,18 @@
       document.getElementById(`reps-user-${suffix}`).textContent = `${total}/${totalTarget}分`;
       const rem = Math.max(0, totalTarget - total);
       const doneCnt = getUserCompletedCount(id, selectedDate);
-      document.getElementById(`rem-user-${suffix}`).textContent = rem === 0 ? `滿分(${doneCnt}項)` : `差${rem}分`;
+      document.getElementById(`rem-user-${suffix}`).textContent = total > totalTarget
+        ? `超標+${total - totalTarget}分`
+        : rem === 0
+          ? `滿分(${doneCnt}項)`
+          : `差${rem}分`;
 
       const badge = document.getElementById(`badge-user-${suffix}`);
       badge.className = "user-badge";
-      if (total >= totalTarget) {
+      if (total > totalTarget) {
+        badge.textContent = "超標🔥";
+        badge.classList.add("completed");
+      } else if (total >= totalTarget) {
         badge.textContent = "滿分";
         badge.classList.add("completed");
       } else if (total > otherTotal) {
@@ -1227,7 +1234,7 @@
       return `
         <button class="week-day-cell ${selCls}" data-date="${dk}" type="button">
           <div class="week-day-dow">${DOW_ZH[d.getDay()]}</div>
-          <div class="week-day-ring num-font ${ringCls}">${pct >= 100 ? "✓" : `${pct}%`}</div>
+          <div class="week-day-ring num-font ${ringCls}">${pct > 100 ? `${pct}%` : pct >= 100 ? "✓" : `${pct}%`}</div>
           <div class="week-day-num num-font">${d.getMonth() + 1}/${d.getDate()}</div>
         </button>
       `;
@@ -1301,7 +1308,7 @@
         const m = a.text.match(/([+-]\d+)/);
         if (m) running = Math.max(0, Math.min(totalTarget, running + parseInt(m[1], 10)));
       }
-      const p = totalTarget ? Math.min(100, Math.round((running / totalTarget) * 100)) : 0;
+      const p = totalTarget ? Math.round((running / totalTarget) * 100) : 0;
       pts.push({ label: a.time || endLabel, pct: p });
     });
 
