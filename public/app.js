@@ -37,7 +37,7 @@
   ];
   const POINTS_PER_EXERCISE = 20;
   const FULL_SCORE_POINTS = 100; // 任意完成 5 項 = 100 分 = 100%
-  const TARGETS_VERSION = 3;
+  const TARGETS_VERSION = 4;
 
   const DEFAULT_EXERCISES = [
     { id: "pushup",      category: "base",       name: "伏地挺身",   target: 50,  color: "#34D399", aliases: ["伏地挺身", "伏地", "pushup", "俯臥撐"] },
@@ -66,14 +66,14 @@
       mistakes: "用手臂抬壺鈴、蹲成深蹲、塌腰或聳肩。"
     },
     {
-      id: "kb_clean", category: "kettlebell", name: "壺鈴高翻", target: 30, color: "#FACC15",
-      aliases: ["壺鈴高翻", "高翻"],
-      img: "./assets/kettlebell/kb-clean.jpg",
-      benefit: "訓練肩背、手臂與臀腿爆發力",
-      cue: "貼身向上翻、壺鈴不撞手腕",
-      steps: ["先像搖擺把壺鈴盪起，手肘貼近身體。", "壺鈴貼身向上翻，手穿過把手，讓壺身靠在前臂外側。", "站直穩定後，沿原路下放再接一下。"],
-      breathing: "上翻吸氣，下放吐氣。",
-      mistakes: "壺鈴離身體太遠翻、撞擊手腕、用手臂硬拉。"
+      id: "kb_clean", category: "kettlebell", name: "單臂推舉", target: 30, color: "#FACC15",
+      aliases: ["單臂推舉", "推舉", "壺鈴推舉", "單手推舉"],
+      img: "./assets/kettlebell/kb-press.jpg",
+      benefit: "訓練三角肌、三頭肌與單側核心抗側屈",
+      cue: "核心收緊、垂直上推不歪腰、左右各半",
+      steps: ["雙腳與肩同寬站穩，單手將壺鈴架於肩前（壺身自然靠在前臂外側），另一手自然張開平衡。", "核心與臀部收緊，垂直向上推舉過頭至手臂伸直，手腕保持中立。", "控制速度沿原路下放回肩前，左右手各完成一半次數（各 15 下）。"],
+      breathing: "向上推舉吐氣，下放回肩前吸氣。",
+      mistakes: "身體向對側過度歪斜、折腰挺肚、手腕往後翻折。"
     },
     {
       id: "kb_side", category: "kettlebell", name: "壺鈴側擺", target: 50, color: "#F472B6",

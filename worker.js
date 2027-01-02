@@ -25,13 +25,13 @@ const DEFAULT_EXERCISES = [
   { id: "dumbbell",    category: "base",       name: "啞鈴高舉",   target: 50,  color: "#B49BFF" },
   { id: "kb_around",   category: "kettlebell", name: "壺鈴環繞",   target: 60,  color: "#2EE6A8" },
   { id: "kb_swing",    category: "kettlebell", name: "壺鈴搖擺",   target: 60,  color: "#22D3EE" },
-  { id: "kb_clean",    category: "kettlebell", name: "壺鈴高翻",   target: 30,  color: "#FACC15" },
+  { id: "kb_clean",    category: "kettlebell", name: "單臂推舉",   target: 30,  color: "#FACC15" },
   { id: "kb_side",     category: "kettlebell", name: "壺鈴側擺",   target: 50,  color: "#F472B6" },
   { id: "kb_squat",    category: "kettlebell", name: "壺鈴深蹲",   target: 40,  color: "#A78BFA" },
   { id: "kb_pull",     category: "kettlebell", name: "壺鈴提拉",   target: 40,  color: "#FB923C" },
   { id: "kb_thruster", category: "kettlebell", name: "壺鈴過頭",   target: 40,  color: "#F87171" }
 ];
-const TARGETS_VERSION = 3;
+const TARGETS_VERSION = 4;
 const POINTS_PER_EXERCISE = 20;
 const FULL_SCORE_POINTS = 100;
 
