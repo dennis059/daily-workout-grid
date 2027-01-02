@@ -29,9 +29,9 @@ const DEFAULT_EXERCISES = [
   { id: "kb_side",     category: "kettlebell", name: "壺鈴側擺",   target: 50,  color: "#F472B6" },
   { id: "kb_squat",    category: "kettlebell", name: "壺鈴深蹲",   target: 40,  color: "#A78BFA" },
   { id: "kb_pull",     category: "kettlebell", name: "壺鈴提拉",   target: 40,  color: "#FB923C" },
-  { id: "kb_thruster", category: "kettlebell", name: "壺鈴蹲舉",   target: 30,  color: "#F87171" }
+  { id: "kb_thruster", category: "kettlebell", name: "壺鈴過頭",   target: 40,  color: "#F87171" }
 ];
-const TARGETS_VERSION = 2;
+const TARGETS_VERSION = 3;
 const POINTS_PER_EXERCISE = 20;
 const FULL_SCORE_POINTS = 100;
 
@@ -75,12 +75,12 @@ function createInitialState() {
 
 function ensureExercises(state) {
   const byId = new Map((state.exercises || []).map((e) => [e.id, e]));
-  const needsKbMigration = Number(state.targetsVersion || 0) < TARGETS_VERSION;
+  const needsMigration = Number(state.targetsVersion || 0) < TARGETS_VERSION;
   state.exercises = DEFAULT_EXERCISES.map((def) => {
     const existing = byId.get(def.id);
     if (!existing) return { ...def };
-    const target = (needsKbMigration && def.category === "kettlebell") ? def.target : existing.target;
-    return { ...def, ...existing, category: def.category, target };
+    const target = (needsMigration && def.category === "kettlebell") ? def.target : existing.target;
+    return { ...def, ...existing, name: def.name, category: def.category, target };
   });
   state.targetsVersion = TARGETS_VERSION;
   return state;

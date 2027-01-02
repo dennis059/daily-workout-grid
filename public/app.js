@@ -37,7 +37,7 @@
   ];
   const POINTS_PER_EXERCISE = 20;
   const FULL_SCORE_POINTS = 100; // 任意完成 5 項 = 100 分 = 100%
-  const TARGETS_VERSION = 2;
+  const TARGETS_VERSION = 3;
 
   const DEFAULT_EXERCISES = [
     { id: "pushup",      category: "base",       name: "伏地挺身",   target: 50,  color: "#34D399", aliases: ["伏地挺身", "伏地", "pushup", "俯臥撐"] },
@@ -106,14 +106,14 @@
       mistakes: "手腕先彎、用腰後仰借力、提得比胸口高很多。"
     },
     {
-      id: "kb_thruster", category: "kettlebell", name: "壺鈴蹲舉", target: 30, color: "#F87171",
-      aliases: ["壺鈴蹲舉", "蹲舉"],
-      img: "./assets/kettlebell/kb-thruster.jpg",
-      benefit: "訓練臀腿、肩部與全身肌群",
-      cue: "蹲下站起順勢上舉",
-      steps: ["抱壺鈴貼胸深蹲。", "站起同時順勢把壺鈴向上推舉過頭，手臂伸直。", "先收回胸前，再下蹲接一下。"],
-      breathing: "下蹲吸氣，站起上舉吐氣。",
-      mistakes: "只用手臂推、塌腰挺肚、壺鈴離身體太遠。"
+      id: "kb_thruster", category: "kettlebell", name: "壺鈴過頭", target: 40, color: "#F87171",
+      aliases: ["壺鈴過頭", "過頭", "三頭肌", "三頭", "過頭臂屈伸"],
+      img: "./assets/kettlebell/kb-overhead.jpg",
+      benefit: "訓練肱三頭肌（手臂後側）與核心穩定",
+      cue: "大臂夾緊貼耳、僅前臂伸展上推、核心收緊不折腰",
+      steps: ["雙腳與肩同寬站穩，雙手握住壺鈴把手兩側舉過頭頂。", "大臂固定貼近耳旁，慢慢屈肘將壺鈴下放至頭後側，感受三頭肌拉伸。", "吐氣用三頭肌發力將前臂伸直上推回頭頂，過程手肘不外張、腰部不反折。"],
+      breathing: "下放吸氣，上推伸直時吐氣。",
+      mistakes: "手肘過度外開、聳肩、用腰部挺肚借力。"
     }
   ];
 
