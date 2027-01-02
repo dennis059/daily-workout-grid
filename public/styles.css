@@ -1949,6 +1949,112 @@ body {
   margin-bottom: 10px;
 }
 
+/* Category Filter Tabs (Base / Kettlebell / All) */
+.cat-filter-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 11px;
+  padding: 3px;
+  margin-bottom: 7px;
+}
+
+.cat-tab {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 4px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.cat-tab.active {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text-primary);
+}
+
+/* Kettlebell Thumbnail & Guide Button */
+.ex-thumb-btn {
+  width: 28px;
+  height: 36px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1.5px solid var(--ex-color);
+  overflow: hidden;
+  background: #0b1020;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ex-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ex-pts-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.ex-btn-plus0 {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-bright);
+  color: var(--text-primary);
+}
+
+.ex-btn-plus0:hover {
+  border-color: var(--ex-color);
+  color: var(--ex-color);
+}
+
+/* Kettlebell Guide Sheet */
+.guide-hero-img {
+  width: 100%;
+  height: 220px;
+  object-fit: contain;
+  background: #0b1020;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-bright);
+}
+
+.guide-benefit-tag {
+  font-size: 13px;
+  color: var(--user-a);
+  font-weight: 700;
+}
+
+.guide-sec-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  margin: 4px 0 2px;
+  color: var(--text-primary);
+}
+
+.guide-ol {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.guide-p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
 .pk-compare-list {
   display: flex;
   flex-direction: column;

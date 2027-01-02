@@ -35,12 +35,85 @@
     { id: "Puck",    label: "Puck · 陽光活力男聲",          style: "upbeat, energetic and motivating male coach voice in Taiwanese Mandarin" },
     { id: "Fenrir",  label: "Fenrir · 沉穩教練男聲",        style: "deep, steady and motivating fitness coach voice in Taiwanese Mandarin" }
   ];
+  const POINTS_PER_EXERCISE = 20;
+  const FULL_SCORE_POINTS = 100; // 任意完成 5 項 = 100 分 = 100%
+
   const DEFAULT_EXERCISES = [
-    { id: "pushup",   name: "伏地挺身",   target: 50,  color: "#34D399", minus: 5,  plus1: 5,  plus2: 10, aliases: ["伏地挺身", "伏地", "pushup", "俯臥撐"] },
-    { id: "pullup",   name: "單槓",       target: 20,  color: "#22D3EE", minus: 2,  plus1: 2,  plus2: 4,  aliases: ["單槓", "引體", "引體向上", "pullup"] },
-    { id: "jacks",    name: "慢速開合跳", target: 100, color: "#FFD41F", minus: 10, plus1: 20, plus2: 30, aliases: ["慢速開合跳", "開合跳", "jacks"] },
-    { id: "situps",   name: "仰臥起坐",   target: 100, color: "#FF77B7", minus: 10, plus1: 20, plus2: 30, aliases: ["仰臥起坐", "仰臥", "腹肌", "situps"] },
-    { id: "dumbbell", name: "啞鈴高舉",   target: 50,  color: "#B49BFF", minus: 5,  plus1: 5,  plus2: 10, aliases: ["啞鈴高舉", "啞鈴", "高舉", "dumbbell"] }
+    { id: "pushup",      category: "base",       name: "伏地挺身",   target: 50,  color: "#34D399", aliases: ["伏地挺身", "伏地", "pushup", "俯臥撐"] },
+    { id: "pullup",      category: "base",       name: "單槓",       target: 20,  color: "#22D3EE", aliases: ["單槓", "引體", "引體向上", "pullup"] },
+    { id: "jacks",       category: "base",       name: "慢速開合跳", target: 100, color: "#FFD41F", aliases: ["慢速開合跳", "開合跳", "jacks"] },
+    { id: "situps",      category: "base",       name: "仰臥起坐",   target: 100, color: "#FF77B7", aliases: ["仰臥起坐", "仰臥", "腹肌", "situps"] },
+    { id: "dumbbell",    category: "base",       name: "啞鈴高舉",   target: 50,  color: "#B49BFF", aliases: ["啞鈴高舉", "啞鈴", "高舉", "dumbbell"] },
+    {
+      id: "kb_around", category: "kettlebell", name: "壺鈴環繞", target: 30, color: "#2EE6A8",
+      aliases: ["壺鈴環繞", "環繞"],
+      img: "./assets/kettlebell/kb-around.jpg",
+      benefit: "訓練核心與肩部穩定",
+      cue: "壺鈴貼身繞腰、流暢換手",
+      steps: ["雙腳與肩同寬站直，雙手在身前握住壺鈴。", "壺鈴繞過腰後傳到另一手，腰腹收緊，身體不跟著扭。", "左右方向各繞一半次數，節奏平穩。"],
+      breathing: "自然呼吸，換手時輕吐氣。",
+      mistakes: "用手臂甩壺鈴、腰部過度扭轉、壺鈴離身體太遠。"
+    },
+    {
+      id: "kb_swing", category: "kettlebell", name: "壺鈴搖擺", target: 30, color: "#22D3EE",
+      aliases: ["壺鈴搖擺", "搖擺"],
+      img: "./assets/kettlebell/kb-swing.jpg",
+      benefit: "訓練臀大肌、腿後側與背部",
+      cue: "屈髖後推、臀部發力頂出",
+      steps: ["雙腳略寬於肩，壺鈴放在雙腳前方。", "屈髖後推、背打直，雙手握把把壺鈴盪回胯下。", "臀部用力頂出站直，壺鈴靠慣性盪到胸高。"],
+      breathing: "下盪吸氣，頂髖站直時短促吐氣。",
+      mistakes: "用手臂抬壺鈴、蹲成深蹲、塌腰或聳肩。"
+    },
+    {
+      id: "kb_clean", category: "kettlebell", name: "壺鈴高翻", target: 20, color: "#FACC15",
+      aliases: ["壺鈴高翻", "高翻"],
+      img: "./assets/kettlebell/kb-clean.jpg",
+      benefit: "訓練肩背、手臂與臀腿爆發力",
+      cue: "貼身向上翻、壺鈴不撞手腕",
+      steps: ["先像搖擺把壺鈴盪起，手肘貼近身體。", "壺鈴貼身向上翻，手穿過把手，讓壺身靠在前臂外側。", "站直穩定後，沿原路下放再接一下。"],
+      breathing: "上翻吸氣，下放吐氣。",
+      mistakes: "壺鈴離身體太遠翻、撞擊手腕、用手臂硬拉。"
+    },
+    {
+      id: "kb_side", category: "kettlebell", name: "壺鈴側擺", target: 20, color: "#F472B6",
+      aliases: ["壺鈴側擺", "側擺"],
+      img: "./assets/kettlebell/kb-side.jpg",
+      benefit: "訓練腹斜肌、核心與臀部",
+      cue: "轉髖帶動、不甩手臂",
+      steps: ["雙腳站穩，雙手握壺鈴在身前。", "轉髖帶動壺鈴擺向一側，腳跟可自然跟著轉。", "核心收緊把壺鈴帶回中間，再擺另一側，左右平均分配。"],
+      breathing: "擺出吐氣，回中吸氣。",
+      mistakes: "只甩手臂、扭腰過大、膝蓋內夾。"
+    },
+    {
+      id: "kb_squat", category: "kettlebell", name: "壺鈴深蹲", target: 10, color: "#A78BFA",
+      aliases: ["壺鈴深蹲", "深蹲"],
+      img: "./assets/kettlebell/kb-squat.jpg",
+      benefit: "訓練股四頭肌、臀大肌與核心",
+      cue: "抱壺鈴貼胸、腰背挺直",
+      steps: ["雙手抱壺鈴貼胸前，雙腳與肩同寬。", "臀部後坐下蹲，膝蓋方向跟腳尖一致。", "腳掌踩穩站起，臀部收緊。"],
+      breathing: "下蹲吸氣，站起吐氣。",
+      mistakes: "塌腰、膝蓋內夾、腳跟離地。"
+    },
+    {
+      id: "kb_pull", category: "kettlebell", name: "壺鈴提拉", target: 80, color: "#FB923C",
+      aliases: ["壺鈴提拉", "提拉"],
+      img: "./assets/kettlebell/kb-pull.jpg",
+      benefit: "訓練三角肌與斜方肌上束",
+      cue: "雙肘領先、貼身往上提",
+      steps: ["站直雙手握把，壺鈴垂在身前。", "雙肘向外上方領先，把壺鈴貼身提至胸口高度。", "肩膀不聳到耳朵，控制速度慢慢下放。"],
+      breathing: "上提吐氣，下放吸氣。",
+      mistakes: "手腕先彎、用腰後仰借力、提得比胸口高很多。"
+    },
+    {
+      id: "kb_thruster", category: "kettlebell", name: "壺鈴蹲舉", target: 80, color: "#F87171",
+      aliases: ["壺鈴蹲舉", "蹲舉"],
+      img: "./assets/kettlebell/kb-thruster.jpg",
+      benefit: "訓練臀腿、肩部與全身肌群",
+      cue: "蹲下站起順勢上舉",
+      steps: ["抱壺鈴貼胸深蹲。", "站起同時順勢把壺鈴向上推舉過頭，手臂伸直。", "先收回胸前，再下蹲接一下。"],
+      breathing: "下蹲吸氣，站起上舉吐氣。",
+      mistakes: "只用手臂推、塌腰挺肚、壺鈴離身體太遠。"
+    }
   ];
 
   const CHEERLEADERS = [
@@ -172,6 +245,7 @@
   let currentAuth = null; // { userId: "mingyi" | "weirong", email: string }
   let selectedDate = todayKey();
   let activeTab = "grid";
+  let activeCategory = "base"; // "base" | "kettlebell" | "all"
   let rateMode = "personal"; // "personal" | "compare"
   let rateRange = "day";     // "day" | "week" | "month"
   let rateOffset = 0;        // 0 = today / current week / current month
@@ -204,7 +278,7 @@
   // State Utilities
   // =========================================================================
   function getTotalTarget() {
-    return state.exercises.reduce((sum, ex) => sum + Number(ex.target || 0), 0);
+    return FULL_SCORE_POINTS; // 任意完成 5 項 = 100 積分 = 100%
   }
 
   function ensureDayRecord(dateKey) {
@@ -222,16 +296,31 @@
     return state.records[dateKey];
   }
 
+  function getExercisePoints(ex, count) {
+    if (!ex || !ex.target) return 0;
+    const clamped = Math.min(ex.target, Math.max(0, Number(count || 0)));
+    return (clamped / ex.target) * POINTS_PER_EXERCISE;
+  }
+
   function getUserDayTotal(userId, dateKey) {
     const day = state.records[dateKey];
     if (!day || !day[userId]) return 0;
-    return state.exercises.reduce((sum, ex) => sum + Math.min(ex.target, Number(day[userId][ex.id] || 0)), 0);
+    let pts = 0;
+    state.exercises.forEach((ex) => {
+      pts += getExercisePoints(ex, day[userId][ex.id] || 0);
+    });
+    return Math.round(pts);
+  }
+
+  function getUserCompletedCount(userId, dateKey) {
+    const day = state.records[dateKey];
+    if (!day || !day[userId]) return 0;
+    return state.exercises.filter((ex) => (day[userId][ex.id] || 0) >= ex.target).length;
   }
 
   function getUserPct(userId, dateKey) {
-    const totalTarget = getTotalTarget();
-    if (!totalTarget) return 0;
-    return Math.min(100, Math.round((getUserDayTotal(userId, dateKey) / totalTarget) * 100));
+    const pts = getUserDayTotal(userId, dateKey);
+    return Math.min(100, Math.round((pts / FULL_SCORE_POINTS) * 100));
   }
 
   function saveLocal() {
@@ -255,14 +344,17 @@
 
   function mergeState(incoming) {
     const base = createInitialState();
+    const incomingById = new Map((Array.isArray(incoming.exercises) ? incoming.exercises : []).map((e) => [e.id, e]));
+    const mergedExercises = DEFAULT_EXERCISES.map((def) => {
+      const inc = incomingById.get(def.id);
+      return inc ? { ...def, target: Number(inc.target || def.target) } : { ...def };
+    });
     return {
       users: {
         mingyi: { id: "mingyi", name: incoming.users?.mingyi?.name || "明翊" },
         weirong: { id: "weirong", name: incoming.users?.weirong?.name || "偉榮" }
       },
-      exercises: Array.isArray(incoming.exercises) && incoming.exercises.length === 5
-        ? incoming.exercises.map((ex, i) => ({ ...DEFAULT_EXERCISES[i], ...ex }))
-        : base.exercises,
+      exercises: mergedExercises,
       records: incoming.records || base.records,
       activities: Array.isArray(incoming.activities) ? incoming.activities : [],
       settings: { ...base.settings, ...(incoming.settings || {}) }
@@ -843,23 +935,28 @@
       prevRecord: { ...day[userId] }
     };
 
-    state.exercises.forEach((ex) => {
+    // Fill 5 exercises from current category (or base 5 if viewing all) to hit 100 points
+    const pool = activeCategory === "kettlebell"
+      ? state.exercises.filter((e) => e.category === "kettlebell").slice(0, 5)
+      : state.exercises.filter((e) => e.category === "base").slice(0, 5);
+    const idsToFill = pool.map((e) => e.id);
+    pool.forEach((ex) => {
       day[userId][ex.id] = ex.target;
     });
 
     const uName = state.users[userId].name;
-    const totalTarget = getTotalTarget();
-    addActivity(userId, `${uName} 全部做完！一鍵滿分（${totalTarget}/${totalTarget}）${sourceLabel ? ` · ${sourceLabel}` : ""}`);
+    addActivity(userId, `${uName} 任選 5 項達標！一鍵滿分（100/100 分）${sourceLabel ? ` · ${sourceLabel}` : ""}`);
 
     renderAll();
     playChime("full");
     launchConfetti();
-    showToast(`🎉 ${uName}今日已滿分！`, true);
-    showCheerModal({ userId, exName: "全部項目", delta: totalTarget, isExDone: true, isAllDone: true });
+    showToast(`🎉 ${uName}今日已滿分 100%！`, true);
+    showCheerModal({ userId, exName: "5 項滿分", delta: 100, isExDone: true, isAllDone: true });
 
     pushToServer("/api/full-score", {
       date: selectedDate,
       userId,
+      exerciseIds: idsToFill,
       activityText: state.activities[0].text
     });
   }
@@ -923,13 +1020,13 @@
     if (totalA >= totalTarget && totalB >= totalTarget) {
       pkBanner.textContent = `🏆 雙人皆滿分！`;
     } else if (totalA > totalB) {
-      pkBanner.textContent = `${nameA}領先 ${totalA - totalB} 下，${nameB}追上！`;
+      pkBanner.textContent = `${nameA}領先 ${totalA - totalB} 分，${nameB}追上！`;
     } else if (totalB > totalA) {
-      pkBanner.textContent = `${nameB}領先 ${totalB - totalA} 下，${nameA}追上！`;
+      pkBanner.textContent = `${nameB}領先 ${totalB - totalA} 分，${nameA}追上！`;
     } else if (totalA === 0) {
-      pkBanner.textContent = `誰先點亮第一格？`;
+      pkBanner.textContent = `任選 5 項即滿分 100%！`;
     } else {
-      pkBanner.textContent = `平手（各 ${totalA} 下）！`;
+      pkBanner.textContent = `平手（各 ${totalA} 分）！`;
     }
 
     const switchHint = document.getElementById("switch-hint");
@@ -956,9 +1053,10 @@
       document.getElementById(`name-user-${suffix}`).textContent = state.users[id].name;
       const pct = getUserPct(id, selectedDate);
       document.getElementById(`pct-user-${suffix}`).textContent = String(pct);
-      document.getElementById(`reps-user-${suffix}`).textContent = `${total}/${totalTarget}下`;
+      document.getElementById(`reps-user-${suffix}`).textContent = `${total}/${totalTarget}分`;
       const rem = Math.max(0, totalTarget - total);
-      document.getElementById(`rem-user-${suffix}`).textContent = rem === 0 ? "滿分！" : `差${rem}`;
+      const doneCnt = getUserCompletedCount(id, selectedDate);
+      document.getElementById(`rem-user-${suffix}`).textContent = rem === 0 ? `滿分(${doneCnt}項)` : `差${rem}分`;
 
       const badge = document.getElementById(`badge-user-${suffix}`);
       badge.className = "user-badge";
@@ -977,7 +1075,13 @@
       }
 
       const miniWrap = document.getElementById(`minibars-user-${suffix}`);
-      miniWrap.innerHTML = state.exercises.map((ex) => {
+      // Show top 5 exercises by progress (or base 5) as the 5 mini bars
+      const sortedEx = [...state.exercises].sort((a, b) => {
+        const pa = getExercisePoints(a, day[id][a.id] || 0);
+        const pb = getExercisePoints(b, day[id][b.id] || 0);
+        return pb - pa;
+      }).slice(0, 5);
+      miniWrap.innerHTML = sortedEx.map((ex) => {
         const val = Math.min(ex.target, day[id][ex.id] || 0);
         const w = ex.target ? Math.round((val / ex.target) * 100) : 0;
         return `<div class="mini-bar-track"><div class="mini-bar-fill" style="width:${w}%;background:${ex.color}"></div></div>`;
@@ -985,25 +1089,49 @@
     });
   }
 
+  function openGuideModal(exId) {
+    const ex = state.exercises.find((e) => e.id === exId);
+    if (!ex || !ex.steps) return;
+    document.getElementById("guide-title").textContent = `${ex.name} · 動作教學`;
+    document.getElementById("guide-body").innerHTML = `
+      ${ex.img ? `<img class="guide-hero-img" src="${ex.img}" alt="${ex.name}" style="border-color:${ex.color}" />` : ""}
+      <div class="guide-benefit-tag">🎯 ${ex.benefit || ""}（滿格 ${ex.target} 下 ＝ 20 積分）</div>
+      ${ex.cue ? `<div class="guide-p"><strong>動作要訣：</strong>${ex.cue}</div>` : ""}
+      <div class="guide-sec-title">動作步驟</div>
+      <ol class="guide-ol">${ex.steps.map((s) => `<li>${s}</li>`).join("")}</ol>
+      ${ex.breathing ? `<div class="guide-sec-title">呼吸方式</div><p class="guide-p">${ex.breathing}</p>` : ""}
+      ${ex.mistakes ? `<div class="guide-sec-title">常見錯誤</div><p class="guide-p">${ex.mistakes}</p>` : ""}
+    `;
+    document.getElementById("guide-modal").classList.remove("hidden");
+  }
+
   function renderExerciseGrid(animateExId = null) {
     const day = ensureDayRecord(selectedDate);
     const uName = state.users[activeUser].name;
     const total = getUserDayTotal(activeUser, selectedDate);
-    const totalTarget = getTotalTarget();
-    const rem = Math.max(0, totalTarget - total);
+    const doneCnt = getUserCompletedCount(activeUser, selectedDate);
+    const rem = Math.max(0, FULL_SCORE_POINTS - total);
 
     document.getElementById("active-grid-title").textContent = `${uName}的格子`;
     document.getElementById("active-grid-summary").textContent =
-      rem === 0 ? `${total} / ${totalTarget} 下 · 🎉 今日已滿分` : `${total} / ${totalTarget} 下 · 還差 ${rem} 下`;
+      rem === 0 ? `${total} 分 (${doneCnt}項) · 🎉 滿分` : `${total}/100 分 · 差 ${rem} 分（任選5項）`;
 
-    document.getElementById("btn-full-score").textContent = `${uName}全部做完，一鍵滿分`;
-    const resetBtn = document.getElementById("btn-reset-today");
-    if (resetBtn) resetBtn.textContent = `${uName}今日歸零`;
+    document.getElementById("btn-full-score").textContent = `${uName}任選 5 項，一鍵滿分`;
+
+    // Category filter active states
+    document.getElementById("cat-base").classList.toggle("active", activeCategory === "base");
+    document.getElementById("cat-kettlebell").classList.toggle("active", activeCategory === "kettlebell");
+    document.getElementById("cat-all").classList.toggle("active", activeCategory === "all");
+
+    const visibleExercises = activeCategory === "all"
+      ? state.exercises
+      : state.exercises.filter((e) => e.category === activeCategory);
 
     const container = document.getElementById("exercise-list");
-    container.innerHTML = state.exercises.map((ex) => {
+    container.innerHTML = visibleExercises.map((ex) => {
       const cur = Math.min(ex.target, day[activeUser][ex.id] || 0);
       const isDone = cur >= ex.target;
+      const pts = Math.round(getExercisePoints(ex, cur));
       const perCell = ex.target / 10;
 
       const tilesHtml = Array.from({ length: 10 }, (_, idx) => {
@@ -1022,20 +1150,26 @@
         return `<button class="${cls}" style="${style}" data-ex="${ex.id}" data-cell="${idx + 1}" type="button" aria-label="${ex.name} 第 ${idx + 1} 格"></button>`;
       }).join("");
 
+      const thumbHtml = ex.img
+        ? `<button class="ex-thumb-btn" data-guide="${ex.id}" type="button" title="查看${ex.name}動作教學"><img class="ex-thumb-img" src="${ex.img}" alt="${ex.name}" /></button>`
+        : "";
+
       return `
         <article class="exercise-card compact-row-card ${isDone ? "done" : ""}" style="--ex-color:${ex.color}">
           <div class="ex-compact-head">
             <div class="ex-compact-left">
+              ${thumbHtml}
               <span class="exercise-name">${ex.name}</span>
               <span class="exercise-counter num-font">
                 <span class="exercise-counter-cur">${cur}</span><span class="exercise-counter-max">/${ex.target}</span>
               </span>
+              <span class="ex-pts-tag num-font">${pts}分</span>
               ${isDone ? `<span class="exercise-done-pill">✓</span>` : ""}
             </div>
             <div class="ex-compact-btns">
-              <button class="ex-btn ex-btn-minus" data-ex="${ex.id}" data-delta="${-ex.minus}" ${cur <= 0 ? "disabled" : ""} type="button">-${ex.minus}</button>
-              <button class="ex-btn ex-btn-plus1" data-ex="${ex.id}" data-delta="${ex.plus1}" type="button">+${ex.plus1}</button>
-              <button class="ex-btn ex-btn-plus2" data-ex="${ex.id}" data-delta="${ex.plus2}" type="button">+${ex.plus2}</button>
+              <button class="ex-btn ex-btn-plus0" data-ex="${ex.id}" data-delta="1" type="button">+1</button>
+              <button class="ex-btn ex-btn-plus1" data-ex="${ex.id}" data-delta="5" type="button">+5</button>
+              <button class="ex-btn ex-btn-plus2" data-ex="${ex.id}" data-delta="10" type="button">+10</button>
             </div>
           </div>
           <div class="tile-grid compact">${tilesHtml}</div>
@@ -1109,7 +1243,7 @@
         <div class="history-item" data-date="${dk}">
           <div class="history-item-top">
             <span class="history-date">${formatDisplayDate(dk)}</span>
-            <span class="history-score num-font ${isFull ? "full" : ""}">${isFull ? "🏆 滿分 " : ""}${total} / ${totalTarget} 下 (${pct}%)</span>
+            <span class="history-score num-font ${isFull ? "full" : ""}">${isFull ? "🏆 滿分 " : ""}${total} / 100 分 (${pct}%)</span>
           </div>
           <div class="history-dots">${chips}</div>
         </div>
@@ -1285,7 +1419,7 @@
         startAxisText = intra.startLabel;
         endAxisText = intra.endLabel;
         seriesSvg = renderSeries(intra.points, "url(#zoneLineGrad)");
-        metaSummary = `${uName} · ${label}完成 ${getUserPct(activeUser, dk)}%（${getUserDayTotal(activeUser, dk)}/${getTotalTarget()} 下）`;
+        metaSummary = `${uName} · ${label}完成 ${getUserPct(activeUser, dk)}%（${getUserDayTotal(activeUser, dk)}/100 分）`;
       } else {
         const intraA = getIntradayCurvePoints("mingyi", dk);
         const intraB = getIntradayCurvePoints("weirong", dk);
@@ -1452,16 +1586,16 @@
 
     let line = "";
     if (totalA >= totalTarget && totalB >= totalTarget) {
-      line = `🎉 兩位都已經達成今日 ${totalTarget} 下滿分！今晚可以安心休息啦！`;
+      line = `🎉 兩位都已經達成今日 100 分滿分！今晚可以安心休息啦！`;
     } else if (totalA > totalB) {
-      line = `🔥 ${nameA}目前領先 ${totalA - totalB} 下，${nameB}快來做一組追上！`;
+      line = `🔥 ${nameA}目前領先 ${totalA - totalB} 分，${nameB}快來做一組追上！`;
     } else if (totalB > totalA) {
-      line = `🔥 ${nameB}目前領先 ${totalB - totalA} 下，${nameA}快來做一組追上！`;
+      line = `🔥 ${nameB}目前領先 ${totalB - totalA} 分，${nameA}快來做一組追上！`;
     } else {
       line = `⚡ 兩人目前平手，快趁現在點亮幾格拉開差距！`;
     }
 
-    return `【每日運動滿分格 · 半小時督促】\n${nameA}：${totalA}/${totalTarget} 下（${pctA}%）\n${nameB}：${totalB}/${totalTarget} 下（${pctB}%）\n${line}`;
+    return `【每日運動滿分格 · 半小時督促】\n${nameA}：${totalA}/100 分（${pctA}%）\n${nameB}：${totalB}/100 分（${pctB}%）\n${line}`;
   }
 
   function renderBotTab() {
@@ -1837,8 +1971,32 @@
       if (opening) panelBot.scrollIntoView({ behavior: "smooth", block: "start" });
     });
 
-    // Exercise Grid delegation (tiles & buttons)
+    // Category filter tabs (Base 5 / Kettlebell 7 / All 12)
+    document.querySelectorAll(".cat-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeCategory = btn.dataset.cat;
+        renderExerciseGrid();
+      });
+    });
+
+    // Kettlebell guide modal close
+    document.getElementById("btn-close-guide").addEventListener("click", () => {
+      document.getElementById("guide-modal").classList.add("hidden");
+    });
+    document.getElementById("guide-modal").addEventListener("click", (e) => {
+      if (e.target.id === "guide-modal") {
+        document.getElementById("guide-modal").classList.add("hidden");
+      }
+    });
+
+    // Exercise Grid delegation (guide thumb, tiles & buttons)
     document.getElementById("exercise-list").addEventListener("click", (e) => {
+      const guideBtn = e.target.closest("[data-guide]");
+      if (guideBtn) {
+        openGuideModal(guideBtn.dataset.guide);
+        return;
+      }
+
       const tile = e.target.closest(".grid-tile");
       if (tile) {
         const exId = tile.dataset.ex;

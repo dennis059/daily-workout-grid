@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261230d" />
+  <link rel="stylesheet" href="./styles.css?v=20270102a" />
 </head>
 <body>
   <div class="app-shell">
@@ -131,9 +131,16 @@
       <div class="section-header-row compact">
         <div class="section-title-group">
           <h2 id="active-grid-title" class="section-title compact">偉榮的格子</h2>
-          <span id="active-grid-summary" class="section-summary num-font">10 / 320 下 · 還差 310 下</span>
+          <span id="active-grid-summary" class="section-summary num-font">0 / 100 分 · 任選 5 項滿分</span>
         </div>
         <button id="btn-test-cheer" class="chip-btn compact" type="button" title="召喚 AI 加油夥伴">✨ 加油</button>
+      </div>
+
+      <!-- Category Filter Tabs: Base 5 / Kettlebell 7 / All 12 -->
+      <div class="cat-filter-row" role="tablist" aria-label="運動項目分類">
+        <button id="cat-base" class="cat-tab active" data-cat="base" type="button">基礎 5 項</button>
+        <button id="cat-kettlebell" class="cat-tab" data-cat="kettlebell" type="button">壺鈴 7 項</button>
+        <button id="cat-all" class="cat-tab" data-cat="all" type="button">全部 12 項</button>
       </div>
 
       <!-- Permission / Read-Only Banner -->
@@ -425,6 +432,17 @@
     </div>
   </div>
 
+  <!-- Kettlebell Exercise Guide Modal -->
+  <div id="guide-modal" class="drawer-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+    <div class="drawer-sheet">
+      <div class="drawer-header">
+        <h3 id="guide-title" class="drawer-title">動作教學</h3>
+        <button id="btn-close-guide" class="icon-circle-btn small" type="button" aria-label="關閉教學">✕</button>
+      </div>
+      <div class="drawer-content" id="guide-body"></div>
+    </div>
+  </div>
+
   <!-- Confirm Modal -->
   <div id="confirm-modal" class="confirm-overlay hidden" role="dialog" aria-modal="true">
     <div class="confirm-card">
@@ -446,6 +464,6 @@
   <!-- Confetti Canvas -->
   <canvas id="confetti-canvas" class="confetti-canvas"></canvas>
 
-  <script src="./app.js?v=20261230d"></script>
+  <script src="./app.js?v=20270102a"></script>
 </body>
 </html>

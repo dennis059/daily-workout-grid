@@ -18,12 +18,21 @@ function isAuthorizedActor(request, body, targetUserId) {
   return AUTHORIZED_EMAILS[email] === targetUserId;
 }
 const DEFAULT_EXERCISES = [
-  { id: "pushup",   name: "伏地挺身",   target: 50,  color: "#34D399", minus: 5,  plus1: 5,  plus2: 10 },
-  { id: "pullup",   name: "單槓",       target: 20,  color: "#22D3EE", minus: 2,  plus1: 2,  plus2: 4  },
-  { id: "jacks",    name: "慢速開合跳", target: 100, color: "#FFD41F", minus: 10, plus1: 20, plus2: 30 },
-  { id: "situps",   name: "仰臥起坐",   target: 100, color: "#FF77B7", minus: 10, plus1: 20, plus2: 30 },
-  { id: "dumbbell", name: "啞鈴高舉",   target: 50,  color: "#B49BFF", minus: 5,  plus1: 5,  plus2: 10 }
+  { id: "pushup",      category: "base",       name: "伏地挺身",   target: 50,  color: "#34D399" },
+  { id: "pullup",      category: "base",       name: "單槓",       target: 20,  color: "#22D3EE" },
+  { id: "jacks",       category: "base",       name: "慢速開合跳", target: 100, color: "#FFD41F" },
+  { id: "situps",      category: "base",       name: "仰臥起坐",   target: 100, color: "#FF77B7" },
+  { id: "dumbbell",    category: "base",       name: "啞鈴高舉",   target: 50,  color: "#B49BFF" },
+  { id: "kb_around",   category: "kettlebell", name: "壺鈴環繞",   target: 30,  color: "#2EE6A8" },
+  { id: "kb_swing",    category: "kettlebell", name: "壺鈴搖擺",   target: 30,  color: "#22D3EE" },
+  { id: "kb_clean",    category: "kettlebell", name: "壺鈴高翻",   target: 20,  color: "#FACC15" },
+  { id: "kb_side",     category: "kettlebell", name: "壺鈴側擺",   target: 20,  color: "#F472B6" },
+  { id: "kb_squat",    category: "kettlebell", name: "壺鈴深蹲",   target: 10,  color: "#A78BFA" },
+  { id: "kb_pull",     category: "kettlebell", name: "壺鈴提拉",   target: 80,  color: "#FB923C" },
+  { id: "kb_thruster", category: "kettlebell", name: "壺鈴蹲舉",   target: 80,  color: "#F87171" }
 ];
+const POINTS_PER_EXERCISE = 20;
+const FULL_SCORE_POINTS = 100;
 
 function taipeiNow() {
   return new Date(Date.now() + 8 * 60 * 60 * 1000);
@@ -63,10 +72,19 @@ function createInitialState() {
   };
 }
 
+function ensureExercises(state) {
+  const byId = new Map((state.exercises || []).map((e) => [e.id, e]));
+  state.exercises = DEFAULT_EXERCISES.map((def) => {
+    const existing = byId.get(def.id);
+    return existing ? { ...def, ...existing, category: def.category } : { ...def };
+  });
+  return state;
+}
+
 async function getState(env) {
   if (env.WORKOUT_KV) {
     const raw = await env.WORKOUT_KV.get(STATE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) return ensureExercises(JSON.parse(raw));
   }
   return createInitialState();
 }
@@ -86,25 +104,29 @@ function ensureDay(state, date) {
   return state.records[date];
 }
 
-function getUserTotal(state, userId, date) {
+function getUserPoints(state, userId, date) {
   const day = ensureDay(state, date);
-  return state.exercises.reduce((s, ex) => s + Math.min(ex.target, day[userId][ex.id] || 0), 0);
+  let pts = 0;
+  state.exercises.forEach((ex) => {
+    const cur = Math.min(ex.target, Number(day[userId]?.[ex.id] || 0));
+    if (ex.target > 0) pts += (cur / ex.target) * POINTS_PER_EXERCISE;
+  });
+  return Math.round(pts);
 }
 
 function buildReminderSummary(state) {
   const date = todayKey();
-  const totalTarget = state.exercises.reduce((s, e) => s + e.target, 0);
-  const a = getUserTotal(state, "mingyi", date);
-  const b = getUserTotal(state, "weirong", date);
+  const a = getUserPoints(state, "mingyi", date);
+  const b = getUserPoints(state, "weirong", date);
   const nameA = state.users.mingyi.name;
   const nameB = state.users.weirong.name;
 
   let status = "兩人目前平手，快搶先點亮格子！";
-  if (a >= totalTarget && b >= totalTarget) status = `🎉 ${nameA}與${nameB}今日都滿分了！`;
-  else if (a > b) status = `🔥 ${nameA}領先 ${a - b} 下，${nameB}加油追上！`;
-  else if (b > a) status = `🔥 ${nameB}領先 ${b - a} 下，${nameA}加油追上！`;
+  if (a >= FULL_SCORE_POINTS && b >= FULL_SCORE_POINTS) status = `🎉 ${nameA}與${nameB}今日都滿分了！`;
+  else if (a > b) status = `🔥 ${nameA}領先 ${a - b} 分，${nameB}加油追上！`;
+  else if (b > a) status = `🔥 ${nameB}領先 ${b - a} 分，${nameA}加油追上！`;
 
-  return `【每日運動滿分格 · 半小時督促】\n${nameA}：${a}/${totalTarget} 下（${Math.round((a / totalTarget) * 100)}%）\n${nameB}：${b}/${totalTarget} 下（${Math.round((b / totalTarget) * 100)}%）\n${status}`;
+  return `【每日運動滿分格 · 半小時督促】\n${nameA}：${a}/${FULL_SCORE_POINTS} 分（${Math.min(100, a)}%）\n${nameB}：${b}/${FULL_SCORE_POINTS} 分（${Math.min(100, b)}%）\n${status}`;
 }
 
 async function replyLine(env, replyToken, text) {
@@ -197,12 +219,17 @@ export default {
     if (pathname === "/api/full-score" && request.method === "POST") {
       const state = await getState(env);
       const body = await request.json();
-      const { date = todayKey(), userId, activityText } = body;
+      const { date = todayKey(), userId, exerciseIds, activityText } = body;
       if (!isAuthorizedActor(request, body, userId)) {
         return jsonResponse({ ok: false, error: "Forbidden: account mismatch" }, 403, request);
       }
       const day = ensureDay(state, date);
-      state.exercises.forEach((ex) => { day[userId][ex.id] = ex.target; });
+      const idsToFill = Array.isArray(exerciseIds) && exerciseIds.length
+        ? exerciseIds
+        : state.exercises.filter((e) => e.category === "base").map((e) => e.id);
+      state.exercises.forEach((ex) => {
+        if (idsToFill.includes(ex.id)) day[userId][ex.id] = ex.target;
+      });
       if (activityText) {
         state.activities.unshift({ id: `act-${Date.now()}`, date, time: nowTime(), userId, text: activityText });
         state.activities = state.activities.slice(0, 60);
