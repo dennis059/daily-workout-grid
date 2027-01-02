@@ -37,6 +37,7 @@
   ];
   const POINTS_PER_EXERCISE = 20;
   const FULL_SCORE_POINTS = 100; // 任意完成 5 項 = 100 分 = 100%
+  const TARGETS_VERSION = 2;
 
   const DEFAULT_EXERCISES = [
     { id: "pushup",      category: "base",       name: "伏地挺身",   target: 50,  color: "#34D399", aliases: ["伏地挺身", "伏地", "pushup", "俯臥撐"] },
@@ -45,7 +46,7 @@
     { id: "situps",      category: "base",       name: "仰臥起坐",   target: 100, color: "#FF77B7", aliases: ["仰臥起坐", "仰臥", "腹肌", "situps"] },
     { id: "dumbbell",    category: "base",       name: "啞鈴高舉",   target: 50,  color: "#B49BFF", aliases: ["啞鈴高舉", "啞鈴", "高舉", "dumbbell"] },
     {
-      id: "kb_around", category: "kettlebell", name: "壺鈴環繞", target: 30, color: "#2EE6A8",
+      id: "kb_around", category: "kettlebell", name: "壺鈴環繞", target: 60, color: "#2EE6A8",
       aliases: ["壺鈴環繞", "環繞"],
       img: "./assets/kettlebell/kb-around.jpg",
       benefit: "訓練核心與肩部穩定",
@@ -55,7 +56,7 @@
       mistakes: "用手臂甩壺鈴、腰部過度扭轉、壺鈴離身體太遠。"
     },
     {
-      id: "kb_swing", category: "kettlebell", name: "壺鈴搖擺", target: 30, color: "#22D3EE",
+      id: "kb_swing", category: "kettlebell", name: "壺鈴搖擺", target: 60, color: "#22D3EE",
       aliases: ["壺鈴搖擺", "搖擺"],
       img: "./assets/kettlebell/kb-swing.jpg",
       benefit: "訓練臀大肌、腿後側與背部",
@@ -65,7 +66,7 @@
       mistakes: "用手臂抬壺鈴、蹲成深蹲、塌腰或聳肩。"
     },
     {
-      id: "kb_clean", category: "kettlebell", name: "壺鈴高翻", target: 20, color: "#FACC15",
+      id: "kb_clean", category: "kettlebell", name: "壺鈴高翻", target: 30, color: "#FACC15",
       aliases: ["壺鈴高翻", "高翻"],
       img: "./assets/kettlebell/kb-clean.jpg",
       benefit: "訓練肩背、手臂與臀腿爆發力",
@@ -75,7 +76,7 @@
       mistakes: "壺鈴離身體太遠翻、撞擊手腕、用手臂硬拉。"
     },
     {
-      id: "kb_side", category: "kettlebell", name: "壺鈴側擺", target: 20, color: "#F472B6",
+      id: "kb_side", category: "kettlebell", name: "壺鈴側擺", target: 50, color: "#F472B6",
       aliases: ["壺鈴側擺", "側擺"],
       img: "./assets/kettlebell/kb-side.jpg",
       benefit: "訓練腹斜肌、核心與臀部",
@@ -85,7 +86,7 @@
       mistakes: "只甩手臂、扭腰過大、膝蓋內夾。"
     },
     {
-      id: "kb_squat", category: "kettlebell", name: "壺鈴深蹲", target: 10, color: "#A78BFA",
+      id: "kb_squat", category: "kettlebell", name: "壺鈴深蹲", target: 40, color: "#A78BFA",
       aliases: ["壺鈴深蹲", "深蹲"],
       img: "./assets/kettlebell/kb-squat.jpg",
       benefit: "訓練股四頭肌、臀大肌與核心",
@@ -95,7 +96,7 @@
       mistakes: "塌腰、膝蓋內夾、腳跟離地。"
     },
     {
-      id: "kb_pull", category: "kettlebell", name: "壺鈴提拉", target: 80, color: "#FB923C",
+      id: "kb_pull", category: "kettlebell", name: "壺鈴提拉", target: 40, color: "#FB923C",
       aliases: ["壺鈴提拉", "提拉"],
       img: "./assets/kettlebell/kb-pull.jpg",
       benefit: "訓練三角肌與斜方肌上束",
@@ -105,7 +106,7 @@
       mistakes: "手腕先彎、用腰後仰借力、提得比胸口高很多。"
     },
     {
-      id: "kb_thruster", category: "kettlebell", name: "壺鈴蹲舉", target: 80, color: "#F87171",
+      id: "kb_thruster", category: "kettlebell", name: "壺鈴蹲舉", target: 30, color: "#F87171",
       aliases: ["壺鈴蹲舉", "蹲舉"],
       img: "./assets/kettlebell/kb-thruster.jpg",
       benefit: "訓練臀腿、肩部與全身肌群",
@@ -344,12 +345,18 @@
 
   function mergeState(incoming) {
     const base = createInitialState();
+    const needsKbMigration = Number(incoming.targetsVersion || 0) < TARGETS_VERSION;
     const incomingById = new Map((Array.isArray(incoming.exercises) ? incoming.exercises : []).map((e) => [e.id, e]));
     const mergedExercises = DEFAULT_EXERCISES.map((def) => {
       const inc = incomingById.get(def.id);
-      return inc ? { ...def, target: Number(inc.target || def.target) } : { ...def };
+      if (!inc) return { ...def };
+      const target = (needsKbMigration && def.category === "kettlebell")
+        ? def.target
+        : Number(inc.target || def.target);
+      return { ...def, target };
     });
     return {
+      targetsVersion: TARGETS_VERSION,
       users: {
         mingyi: { id: "mingyi", name: incoming.users?.mingyi?.name || "明翊" },
         weirong: { id: "weirong", name: incoming.users?.weirong?.name || "偉榮" }

@@ -23,14 +23,15 @@ const DEFAULT_EXERCISES = [
   { id: "jacks",       category: "base",       name: "慢速開合跳", target: 100, color: "#FFD41F" },
   { id: "situps",      category: "base",       name: "仰臥起坐",   target: 100, color: "#FF77B7" },
   { id: "dumbbell",    category: "base",       name: "啞鈴高舉",   target: 50,  color: "#B49BFF" },
-  { id: "kb_around",   category: "kettlebell", name: "壺鈴環繞",   target: 30,  color: "#2EE6A8" },
-  { id: "kb_swing",    category: "kettlebell", name: "壺鈴搖擺",   target: 30,  color: "#22D3EE" },
-  { id: "kb_clean",    category: "kettlebell", name: "壺鈴高翻",   target: 20,  color: "#FACC15" },
-  { id: "kb_side",     category: "kettlebell", name: "壺鈴側擺",   target: 20,  color: "#F472B6" },
-  { id: "kb_squat",    category: "kettlebell", name: "壺鈴深蹲",   target: 10,  color: "#A78BFA" },
-  { id: "kb_pull",     category: "kettlebell", name: "壺鈴提拉",   target: 80,  color: "#FB923C" },
-  { id: "kb_thruster", category: "kettlebell", name: "壺鈴蹲舉",   target: 80,  color: "#F87171" }
+  { id: "kb_around",   category: "kettlebell", name: "壺鈴環繞",   target: 60,  color: "#2EE6A8" },
+  { id: "kb_swing",    category: "kettlebell", name: "壺鈴搖擺",   target: 60,  color: "#22D3EE" },
+  { id: "kb_clean",    category: "kettlebell", name: "壺鈴高翻",   target: 30,  color: "#FACC15" },
+  { id: "kb_side",     category: "kettlebell", name: "壺鈴側擺",   target: 50,  color: "#F472B6" },
+  { id: "kb_squat",    category: "kettlebell", name: "壺鈴深蹲",   target: 40,  color: "#A78BFA" },
+  { id: "kb_pull",     category: "kettlebell", name: "壺鈴提拉",   target: 40,  color: "#FB923C" },
+  { id: "kb_thruster", category: "kettlebell", name: "壺鈴蹲舉",   target: 30,  color: "#F87171" }
 ];
+const TARGETS_VERSION = 2;
 const POINTS_PER_EXERCISE = 20;
 const FULL_SCORE_POINTS = 100;
 
@@ -74,10 +75,14 @@ function createInitialState() {
 
 function ensureExercises(state) {
   const byId = new Map((state.exercises || []).map((e) => [e.id, e]));
+  const needsKbMigration = Number(state.targetsVersion || 0) < TARGETS_VERSION;
   state.exercises = DEFAULT_EXERCISES.map((def) => {
     const existing = byId.get(def.id);
-    return existing ? { ...def, ...existing, category: def.category } : { ...def };
+    if (!existing) return { ...def };
+    const target = (needsKbMigration && def.category === "kettlebell") ? def.target : existing.target;
+    return { ...def, ...existing, category: def.category, target };
   });
+  state.targetsVersion = TARGETS_VERSION;
   return state;
 }
 
