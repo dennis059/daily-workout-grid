@@ -501,7 +501,13 @@
       if (res.status === 403) {
         showToast("🔒 伺服器拒絕修改：帳號權限不符");
         pendingWrites = Math.max(0, pendingWrites - 1);
-        await syncFromServer();
+        // Preload cheerleader portraits so modal opens instantaneously
+    CHEERLEADERS.forEach((c) => {
+      const preload = new Image();
+      preload.src = c.img;
+    });
+
+    await syncFromServer();
         return;
       }
       if (res.ok) {
@@ -2125,9 +2131,12 @@
     document.getElementById("cheer-modal").addEventListener("click", (e) => {
       if (e.target.id === "cheer-modal") closeCheerModal();
     });
-    document.getElementById("btn-replay-voice").addEventListener("click", () => {
-      if (lastSpokenText) speakCheer(lastSpokenText, lastCheerProfile);
-    });
+    const replayBtn = document.getElementById("btn-replay-voice");
+    if (replayBtn) {
+      replayBtn.addEventListener("click", () => {
+        if (lastSpokenText) speakCheer(lastSpokenText, lastCheerProfile);
+      });
+    }
 
     // Auth modal & readonly banner action
     document.getElementById("btn-auth").addEventListener("click", openAuthModal);
@@ -2282,6 +2291,12 @@
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
+
+    // Preload cheerleader portraits so modal opens instantaneously
+    CHEERLEADERS.forEach((c) => {
+      const preload = new Image();
+      preload.src = c.img;
+    });
 
     await syncFromServer();
 

@@ -2391,6 +2391,10 @@ body {
   gap: 8px;
 }
 
+.cheer-actions.single {
+  grid-template-columns: 1fr;
+}
+
 .cheer-replay-btn {
   height: 40px;
   border-radius: 12px;
