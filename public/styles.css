@@ -1896,13 +1896,35 @@ body {
 
 .tile-grid.compact {
   gap: 4px;
-  margin-bottom: 0;
+  margin-bottom: 6px;
 }
 
 .tile-grid.compact .grid-tile {
   aspect-ratio: auto;
-  height: 16px;
-  border-radius: 5px;
+  height: 11px;
+  border-radius: 4px;
+}
+
+.ex-compact-right {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.ex-five-btns {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.ex-five-btns .ex-btn {
+  height: 29px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  padding: 0;
 }
 
 /* Bottom Full-Score + Drawer Toggles Row */

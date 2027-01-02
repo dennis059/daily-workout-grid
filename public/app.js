@@ -1160,19 +1160,21 @@
             <div class="ex-compact-left">
               ${thumbHtml}
               <span class="exercise-name">${ex.name}</span>
-              <span class="exercise-counter num-font">
-                <span class="exercise-counter-cur">${cur}</span><span class="exercise-counter-max">/${ex.target}</span>
-              </span>
-              <span class="ex-pts-tag num-font">${pts}分</span>
               ${isDone ? `<span class="exercise-done-pill">✓</span>` : ""}
             </div>
-            <div class="ex-compact-btns">
-              <button class="ex-btn ex-btn-plus0" data-ex="${ex.id}" data-delta="1" type="button">+1</button>
-              <button class="ex-btn ex-btn-plus1" data-ex="${ex.id}" data-delta="5" type="button">+5</button>
-              <button class="ex-btn ex-btn-plus2" data-ex="${ex.id}" data-delta="10" type="button">+10</button>
+            <div class="ex-compact-right num-font">
+              <span class="exercise-counter-cur">${cur}</span><span class="exercise-counter-max">/${ex.target}</span>
+              <span class="ex-pts-tag">${pts}分</span>
             </div>
           </div>
           <div class="tile-grid compact">${tilesHtml}</div>
+          <div class="ex-five-btns">
+            <button class="ex-btn ex-btn-minus" data-ex="${ex.id}" data-delta="-5" ${cur <= 0 ? "disabled" : ""} type="button">-5</button>
+            <button class="ex-btn ex-btn-minus" data-ex="${ex.id}" data-delta="-1" ${cur <= 0 ? "disabled" : ""} type="button">-1</button>
+            <button class="ex-btn ex-btn-plus0" data-ex="${ex.id}" data-delta="1" type="button">+1</button>
+            <button class="ex-btn ex-btn-plus1" data-ex="${ex.id}" data-delta="5" type="button">+5</button>
+            <button class="ex-btn ex-btn-plus2" data-ex="${ex.id}" data-delta="10" type="button">+10</button>
+          </div>
         </article>
       `;
     }).join("");
